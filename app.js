@@ -31,6 +31,75 @@ const TN_AMENITIES = [
   "Tiện ích ẩm thực sang trọng kế bên"
 ];
 
+const TN_PRICE_GRID_5_TIERS = [
+  {
+    slot: "Sáng sớm BNI (06:45 - 08:30)",
+    slotVal: "Sáng sớm Giao thương / BNI (06:45 - 08:30)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "2.200.000đ" },
+      { range: "16–30 khách", guests: 22, price: "1.600.000đ" },
+      { range: "31–50 khách", guests: 40, price: "1.950.000đ" },
+      { range: "51–75 khách", guests: 60, price: "2.450.000đ" },
+      { range: "76–100 khách", guests: 85, price: "3.000.000đ" }
+    ]
+  },
+  {
+    slot: "Buổi Sáng (09:00 - 12:00)",
+    slotVal: "Buổi Sáng (09:00 - 12:00)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "3.200.000đ" },
+      { range: "16–30 khách", guests: 22, price: "2.500.000đ" },
+      { range: "31–50 khách", guests: 40, price: "3.200.000đ" },
+      { range: "51–75 khách", guests: 60, price: "4.200.000đ" },
+      { range: "76–100 khách", guests: 85, price: "5.200.000đ" }
+    ]
+  },
+  {
+    slot: "Buổi Chiều (13:30 - 17:30)",
+    slotVal: "Buổi Chiều (13:30 - 17:30)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "3.600.000đ" },
+      { range: "16–30 khách", guests: 22, price: "2.800.000đ" },
+      { range: "31–50 khách", guests: 40, price: "3.550.000đ" },
+      { range: "51–75 khách", guests: 60, price: "4.700.000đ" },
+      { range: "76–100 khách", guests: 85, price: "5.800.000đ" }
+    ]
+  },
+  {
+    slot: "Buổi Tối (18:30 - 21:30)",
+    slotVal: "Buổi Tối - Ưu đãi 10% (18:30 - 21:30)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "3.350.000đ" },
+      { range: "16–30 khách", guests: 22, price: "2.600.000đ" },
+      { range: "31–50 khách", guests: 40, price: "3.300.000đ" },
+      { range: "51–75 khách", guests: 60, price: "4.350.000đ" },
+      { range: "76–100 khách", guests: 85, price: "5.400.000đ" }
+    ]
+  },
+  {
+    slot: "Cả ngày (09:00 - 17:30)",
+    slotVal: "Cả ngày - Ưu đãi 15% (09:00 - 17:30)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "6.080.000đ" },
+      { range: "16–30 khách", guests: 22, price: "4.750.000đ" },
+      { range: "31–50 khách", guests: 40, price: "6.080.000đ" },
+      { range: "51–75 khách", guests: 60, price: "7.980.000đ" },
+      { range: "76–100 khách", guests: 85, price: "9.880.000đ" }
+    ]
+  },
+  {
+    slot: "Linh hoạt / Sàn",
+    slotVal: "Khung giờ / Thời lượng linh hoạt khác (Tùy chỉnh)",
+    tiers: [
+      { range: "5–15 khách", guests: 12, price: "2.800.000đ" },
+      { range: "16–30 khách", guests: 22, price: "2.100.000đ" },
+      { range: "31–50 khách", guests: 40, price: "2.700.000đ" },
+      { range: "51–75 khách", guests: 60, price: "3.550.000đ" },
+      { range: "76–100 khách", guests: 85, price: "4.400.000đ" }
+    ]
+  }
+];
+
 const TN_THEME = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.THEME) || {
   bgWarm: "#FDFBF7",
   surfaceSoft: "#F7ECE8",
@@ -67,6 +136,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   renderContactStrips();
   setupMapFallback(venueAddress, venueMapLink, venueMapEmbed);
   setupAmenitiesAndCrossSell(venueAddress);
+  renderFiveTierPriceGridForClient(venueAddress);
+  renderGuestCapGuard();
   initAutoGallery();
   bindFormDraftAutosave();
 
@@ -109,9 +180,20 @@ function applyFeminineLuxuryTheme() {
       --tn-muted: ${TN_THEME.textMuted};
       --tn-border: ${TN_THEME.borderSoft};
     }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       background: linear-gradient(180deg, ${TN_THEME.bgWarm} 0%, ${TN_THEME.surfaceSoft} 100%);
       color: ${TN_THEME.textMain};
+    }
+    button, a, select, input, textarea {
+      touch-action: manipulation;
     }
     .card, .panel, .box, .pricing-card, .booking-card {
       background: rgba(255, 253, 250, 0.96);
@@ -130,9 +212,200 @@ function applyFeminineLuxuryTheme() {
       font-size: 0.8rem;
       font-weight: 600;
     }
+    #tnFiveTierPriceSection {
+      margin: 16px 0;
+      padding: 14px;
+      border-radius: 16px;
+      background: #FDFBF7;
+      border: 1px solid #EAD8D2;
+      box-shadow: 0 8px 24px rgba(46, 23, 34, 0.06);
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .tn-grid-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      border: 1px solid #EAD8D2;
+      background: #FFFDFB;
+    }
+    .tn-price-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+    }
+    .tn-price-table th, .tn-price-table td {
+      border-bottom: 1px solid #EAD8D2;
+      padding: 7px 6px;
+      vertical-align: middle;
+    }
+    .tn-price-table th {
+      background: #2E1722;
+      color: #FFF8F3;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .tn-price-table th:first-child {
+      text-align: left;
+      padding-left: 10px;
+    }
+    .tn-slot-cell {
+      font-weight: 700;
+      color: #2E1722;
+      font-size: 0.78rem;
+      padding-left: 10px !important;
+      line-height: 1.3;
+    }
+    .tn-pick-price-btn {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid #D6A373;
+      background: #FFFDFB;
+      color: #2E1722;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tn-pick-price-btn:active {
+      background: #2E1722;
+      color: #FFF8F3;
+    }
+    @media (min-width: 768px) {
+      #tnFiveTierPriceSection { padding: 18px; }
+      .tn-price-table { min-width: 100%; }
+      .tn-price-table th { font-size: 0.84rem; padding: 10px 8px; }
+      .tn-price-table td { padding: 8px; }
+      .tn-slot-cell { font-size: 0.85rem; }
+      .tn-pick-price-btn { font-size: 0.84rem; min-height: 40px; }
+    }
   `;
   document.head.appendChild(style);
 }
+
+function renderFiveTierPriceGridForClient(venueAddress) {
+  if (document.getElementById("tnFiveTierPriceSection")) return;
+  const anchor =
+    document.getElementById("bookingSection") ||
+    bookingForm ||
+    document.body;
+  if (!anchor || !anchor.parentNode) return;
+
+  const sec = document.createElement("section");
+  sec.id = "tnFiveTierPriceSection";
+
+  const bodyRows = TN_PRICE_GRID_5_TIERS.map(row => {
+    const cols = row.tiers
+      .map(
+        t => `
+        <td>
+          <button type="button" data-slot="${row.slotVal}" data-guests="${t.guests}" class="tn-pick-price-btn" title="${row.slot} • ${t.range}">
+            ${t.price}
+          </button>
+        </td>`
+      )
+      .join("");
+
+    return `
+      <tr>
+        <td class="tn-slot-cell">${row.slot}</td>
+        ${cols}
+      </tr>`;
+  }).join("");
+
+  sec.innerHTML = `
+    <div style="margin-bottom:10px;">
+      <h3 style="margin:0; color:#2E1722; font-size:1.05rem;">Bảng Giá Thuê Không Gian Trúc Nguyên (5 Khung Khách)</h3>
+      <div style="font-size:0.8rem; color:#6B555E; margin-top:3px; line-height:1.4;">
+        ${venueAddress || TN_ADDRESS_DEFAULT} • Đã gồm máy chiếu, 4 micro không dây, máy lạnh, Wi-Fi, toilet, đậu xe miễn phí & ẩm thực sang trọng kế bên. Nhấn ô giá để chọn nhanh.
+      </div>
+    </div>
+    <div class="tn-grid-scroll">
+      <table class="tn-price-table">
+        <thead>
+          <tr>
+            <th>Khung giờ</th>
+            <th>5–15</th>
+            <th>16–30</th>
+            <th>31–50</th>
+            <th>51–75</th>
+            <th>76–100</th>
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>
+  `;
+
+  anchor.parentNode.insertBefore(sec, anchor);
+
+  sec.querySelectorAll(".tn-pick-price-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (guestsInput) guestsInput.value = btn.dataset.guests;
+      if (timeSlotSelect) {
+        const matched = Array.from(timeSlotSelect.options).find(o => o.value === btn.dataset.slot);
+        if (matched) timeSlotSelect.value = matched.value;
+      }
+      updateSlotAvailability();
+      const targetForm = bookingForm || anchor;
+      if (targetForm) targetForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+function getTierInfoByGuests(guests) {
+  const g = Number(guests || 0);
+  if (g > 75) return { label: "76 - 100 khách", maxGuests: 100, base: 5200000 };
+  if (g > 50) return { label: "51 - 75 khách", maxGuests: 75, base: 4200000 };
+  if (g > 30) return { label: "31 - 50 khách", maxGuests: 50, base: 3200000 };
+  if (g > 15) return { label: "16 - 30 khách", maxGuests: 30, base: 2500000 };
+  return { label: "5 - 15 khách", maxGuests: 15, base: 3200000 };
+}
+
+function renderGuestCapGuard() {
+  if (!guestsInput || !guestsInput.parentNode || document.getElementById("tnGuestCapNote")) return;
+
+  const note = document.createElement("div");
+  note.id = "tnGuestCapNote";
+  note.style.cssText =
+    "margin-top:6px; font-size:0.79rem; color:#6B555E; background:#F7ECE8; padding:8px 10px; border-radius:10px; border:1px solid #EAD8D2; line-height:1.4;";
+  guestsInput.parentNode.appendChild(note);
+
+  const updateNote = () => {
+    const val = parseInt(guestsInput.value || 0);
+    const tier = getTierInfoByGuests(val);
+    note.innerHTML =
+      `🔒 <b>Khung đăng ký hiện tại: ${tier.label}</b> (Trần tối đa gói: <b>${tier.maxGuests} khách</b>). ` +
+      `Nếu lượng khách thực tế tới vượt trần gói, hệ thống sẽ đối soát và tính bù chênh lệch theo bậc khách thực tế khi check-in.`;
+  };
+
+  guestsInput.addEventListener("input", updateNote);
+  guestsInput.addEventListener("change", updateNote);
+  updateNote();
+}
+
+window.tnCalcActualGuestDelta = function (bookedGuests, actualGuests, currentTotal) {
+  const bookedTier = getTierInfoByGuests(bookedGuests);
+  const actualTier = getTierInfoByGuests(actualGuests);
+  const diffGuests = Math.max(0, Number(actualGuests || 0) - bookedTier.maxGuests);
+  const extraRoomDelta = Math.max(0, actualTier.base - bookedTier.base);
+  const extraOpsDelta = diffGuests > 0 ? diffGuests * 12000 : 0;
+  const surcharge = extraRoomDelta + extraOpsDelta;
+
+  return {
+    isOverCap: Number(actualGuests || 0) > bookedTier.maxGuests,
+    bookedCap: bookedTier.maxGuests,
+    actualGuests: Number(actualGuests || 0),
+    overBy: diffGuests,
+    surcharge,
+    adjustedTotal: Number(currentTotal || 0) + surcharge
+  };
+};
 
 function normalizeCopy(venueAddress) {
   const addr = venueAddress || TN_ADDRESS_DEFAULT;
@@ -204,7 +477,7 @@ function setupAmenitiesAndCrossSell(venueAddress) {
   } else {
     const anchor =
       document.getElementById("gallerySection") || document.querySelector("main") || document.body;
-    if (anchor && !document.getElementById("tnAmenitiesBar")) {
+    if (anchor && anchor.parentNode && !document.getElementById("tnAmenitiesBar")) {
       const bar = document.createElement("div");
       bar.id = "tnAmenitiesBar";
       bar.style.cssText = `margin:14px 0; padding:14px 16px; border-radius:14px; background:${TN_THEME.surfaceSoft}; border:1px solid ${TN_THEME.borderSoft}; display:flex; flex-wrap:wrap; gap:8px; align-items:center;`;
@@ -232,7 +505,7 @@ function setupAmenitiesAndCrossSell(venueAddress) {
         }
       ];
 
-  if (bookingForm && !document.getElementById("tnCrossSellBox")) {
+  if (bookingForm && bookingForm.parentNode && !document.getElementById("tnCrossSellBox")) {
     const box = document.createElement("div");
     box.id = "tnCrossSellBox";
     box.style.cssText = `margin:14px 0; padding:14px 16px; border-radius:14px; background:#FFFDFB; border:1px solid ${TN_THEME.borderSoft};`;
@@ -430,9 +703,7 @@ async function syncDriveGalleryToTrucNguyen() {
 
     APP_CONFIG.GALLERY_IMAGES = goodImages;
     initAutoGallery();
-  } catch (err) {
-    // Giữ nguyên bộ ảnh dự phòng nếu Drive lỗi hoặc chưa cấp quyền
-  }
+  } catch (err) {}
 }
 
 function getLocalDateString(dateObj) {
@@ -697,51 +968,95 @@ function calculatePrice() {
   const guests = guestsInput ? (parseInt(guestsInput.value) || 0) : 0;
   const slotVal = timeSlotSelect ? timeSlotSelect.value : "";
   const isFlexibleSlot = slotVal.includes("Linh hoạt");
+  const slotHasBuiltInPromo = slotVal.includes("Ưu đãi 10%") || slotVal.includes("Ưu đãi 15%");
   const sessions = (isRecurringCheckbox && isRecurringCheckbox.checked) ? 4 : 1;
   const policy = getLeadDaysAndPolicy();
 
   if (depositPolicyBanner) depositPolicyBanner.textContent = policy.label;
 
-  let singleSessionBase = 1800000;
-  if (guests > 60) singleSessionBase = 4800000;
-  else if (guests >= 30) singleSessionBase = 3000000;
+  // Chỉ riêng nhóm ít khách (5-15) tính giá cao hơn do không gian rộng vẫn chạy điều hòa & dọn dẹp
+  // Các nhóm từ 16 khách trở lên áp mức chuẩn theo quy mô & khung giờ
+  let baseByGuests = 3200000;
+  let earlyMorningPrice = 2200000;
+  let minFloorFlexible = 2800000;
+  let hardFloorPerSession = 1500000;
+  let opsCostPerSession = 360000;
 
-  if (slotVal.includes("Sáng sớm BNI")) {
-    singleSessionBase = 1200000;
-  } else if (slotVal.includes("Tối")) {
-    singleSessionBase = Math.round(singleSessionBase * 0.9);
+  if (guests > 75) {
+    baseByGuests = 5200000;
+    earlyMorningPrice = 3000000;
+    minFloorFlexible = 4400000;
+    hardFloorPerSession = 1600000;
+    opsCostPerSession = 780000;
+  } else if (guests > 50) {
+    baseByGuests = 4200000;
+    earlyMorningPrice = 2450000;
+    minFloorFlexible = 3550000;
+    hardFloorPerSession = 1550000;
+    opsCostPerSession = 620000;
+  } else if (guests > 30) {
+    baseByGuests = 3200000;
+    earlyMorningPrice = 1950000;
+    minFloorFlexible = 2700000;
+    hardFloorPerSession = 1500000;
+    opsCostPerSession = 480000;
+  } else if (guests > 15) {
+    baseByGuests = 2500000;
+    earlyMorningPrice = 1600000;
+    minFloorFlexible = 2100000;
+    hardFloorPerSession = 1500000;
+    opsCostPerSession = 400000;
+  }
+
+  let singleSessionBase = baseByGuests;
+  if (slotVal.includes("Sáng sớm")) {
+    singleSessionBase = earlyMorningPrice;
+    opsCostPerSession = Math.round(opsCostPerSession * 0.85);
+  } else if (slotVal.includes("Buổi Chiều") || slotVal.includes("Chiều")) {
+    singleSessionBase = Math.round(baseByGuests * 1.115);
+    opsCostPerSession = Math.round(opsCostPerSession * 1.15);
+  } else if (slotVal.includes("Buổi Tối") || slotVal.includes("Tối")) {
+    singleSessionBase = Math.round(baseByGuests * 1.04);
+    opsCostPerSession = Math.round(opsCostPerSession * 1.18);
   } else if (slotVal.includes("Cả ngày")) {
-    singleSessionBase = Math.round(singleSessionBase * 2 * 0.85);
+    singleSessionBase = Math.round(baseByGuests * 1.90);
+    opsCostPerSession = Math.round(opsCostPerSession * 1.95);
   } else if (isFlexibleSlot) {
-    singleSessionBase = Math.max(1500000, Math.round(singleSessionBase * 1.15));
+    singleSessionBase = Math.max(minFloorFlexible, Math.round(baseByGuests * 1.05));
+    opsCostPerSession = Math.round(opsCostPerSession * 1.20);
   }
 
   const grossRoomPrice = singleSessionBase * sessions;
 
   let bestDiscountRate = 0;
   let discountReason = "";
-  if (!isFlexibleSlot && isRecurringCheckbox && isRecurringCheckbox.checked) {
-    bestDiscountRate = 0.20;
-    discountReason = "Ưu đãi Đặt định kỳ 4 tuần (-20%)";
-  }
-  if (vipDiscountPercent / 100 > bestDiscountRate) {
-    bestDiscountRate = vipDiscountPercent / 100;
-    discountReason = `Ưu đãi Khách hàng ${vipTierName} (-${vipDiscountPercent}%)`;
-  }
-  if (appliedPromoDiscount / 100 > bestDiscountRate) {
-    bestDiscountRate = appliedPromoDiscount / 100;
-    discountReason = `Mã ưu đãi ${appliedPromoName} (-${appliedPromoDiscount}%)`;
+
+  if (!slotHasBuiltInPromo && !isFlexibleSlot) {
+    if (isRecurringCheckbox && isRecurringCheckbox.checked) {
+      bestDiscountRate = 0.20;
+      discountReason = "Ưu đãi Đặt định kỳ 4 tuần (-20%)";
+    }
+    if (vipDiscountPercent / 100 > bestDiscountRate) {
+      bestDiscountRate = vipDiscountPercent / 100;
+      discountReason = `Ưu đãi Khách hàng ${vipTierName} (-${vipDiscountPercent}%)`;
+    }
+    if (appliedPromoDiscount / 100 > bestDiscountRate) {
+      bestDiscountRate = appliedPromoDiscount / 100;
+      discountReason = `Mã ưu đãi ${appliedPromoName} (-${appliedPromoDiscount}%)`;
+    }
   }
 
-  const discountMoney = Math.round(grossRoomPrice * bestDiscountRate);
-  const netRoomPrice = grossRoomPrice - discountMoney;
+  const minAllowedRoomTotal = hardFloorPerSession * sessions;
+  const rawDiscountMoney = Math.round(grossRoomPrice * bestDiscountRate);
+  const discountMoney = Math.max(0, Math.min(rawDiscountMoney, grossRoomPrice - minAllowedRoomTotal));
+  const netRoomPrice = Math.max(minAllowedRoomTotal, grossRoomPrice - discountMoney);
 
   let addonsRevenue = 0;
-  let partnerCostTotal = 0;
+  let partnerCostTotal = opsCostPerSession * sessions;
   let addonsList = [];
 
   document.querySelectorAll(".addon-chk:checked").forEach(chk => {
-    const unitPrice = Number(chk.dataset.price);
+    const unitPrice = Number(chk.dataset.price || 0);
     const unitCost = Number(chk.dataset.cost || 0);
     const singleRev = chk.dataset.type === "per_guest" ? unitPrice * guests : unitPrice;
     const singleCost = chk.dataset.type === "per_guest" ? unitCost * guests : unitCost;
@@ -866,6 +1181,7 @@ if (bookingForm) {
     if (statusMsg) statusMsg.textContent = "";
 
     const calc = calculatePrice();
+    const tierInfo = getTierInfoByGuests(guests);
     const bookingCode = "TN" + Date.now().toString().slice(-6);
 
     const companyEmailEl = document.getElementById("companyEmail");
@@ -878,12 +1194,16 @@ if (bookingForm) {
       ? `[XUẤT VAT] MST: ${taxCodeEl ? taxCodeEl.value.trim() : ""} | Email: ${companyEmailEl ? companyEmailEl.value.trim() : ""} | ĐC: ${companyAddressEl ? companyAddressEl.value.trim() : ""}`
       : "Không xuất VAT";
 
+    const capNoteText = `[Trần gói: ${tierInfo.maxGuests} khách (${tierInfo.label})]`;
+    const mergedNotes = [notesEl ? notesEl.value.trim() : "", capNoteText].filter(Boolean).join(" | ");
+
     const payload = {
       bookingCode,
       fullName,
       phone,
       email: clientEmailEl ? clientEmailEl.value.trim() : "",
       guests,
+      registeredTierMaxGuests: tierInfo.maxGuests,
       eventDate: eventDateInput ? eventDateInput.value : "",
       timeSlot: timeSlotSelect ? timeSlotSelect.value : "",
       sessions: calc.sessions,
@@ -891,7 +1211,7 @@ if (bookingForm) {
       teabreak: calc.addonsSummary,
       ecosystem: calc.ecoSummary,
       vatInfo,
-      notes: notesEl ? notesEl.value.trim() : "",
+      notes: mergedNotes,
       netRoomPrice: calc.netRoomPrice,
       addonsRevenue: calc.addonsRevenue,
       partnerCostTotal: calc.partnerCostTotal,
