@@ -18,34 +18,276 @@ const depositPolicyBanner = document.getElementById("depositPolicyBanner");
 const bookingForm = document.getElementById("bookingForm");
 const submitBtn = document.getElementById("submitBtn");
 
-window.addEventListener("DOMContentLoaded", async () => {
-  document.getElementById("venueNameText").textContent = APP_CONFIG.VENUE_NAME;
-  document.getElementById("venueAddressText").textContent = APP_CONFIG.VENUE_ADDRESS;
-  document.getElementById("venueMapIframe").src = APP_CONFIG.VENUE_MAP_EMBED;
-  document.getElementById("venueMapBtn").href = APP_CONFIG.VENUE_MAP_LINK;
+const TN_ADDRESS_DEFAULT = "59 N1, Phường Trấn Biên, Đồng Nai 76108";
+const TN_MAP_LINK_DEFAULT = "https://maps.app.goo.gl/Fzf4wkFKxb8yZ3iH9?g_st=ic";
+const TN_MAP_EMBED_DEFAULT = "https://www.google.com/maps?q=59+N1,+Phuong+Tran+Bien,+Dong+Nai+76108&output=embed";
 
+const TN_AMENITIES = [
+  "Máy chiếu & 4 Micro không dây",
+  "Máy lạnh",
+  "Wi-Fi",
+  "Toilet",
+  "Đậu xe miễn phí",
+  "Tiện ích ẩm thực sang trọng kế bên"
+];
+
+const TN_THEME = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.THEME) || {
+  bgWarm: "#FDFBF7",
+  surfaceSoft: "#F7ECE8",
+  primaryDark: "#2E1722",
+  accentGold: "#B88746",
+  accentRoseGold: "#D6A373",
+  textMain: "#24151C",
+  textMuted: "#6B555E",
+  borderSoft: "#EAD8D2"
+};
+
+window.addEventListener("DOMContentLoaded", async () => {
+  const venueName = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_NAME) || "Không Gian Sự Kiện & Phòng Họp Trúc Nguyên";
+  const venueAddress = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_ADDRESS) || TN_ADDRESS_DEFAULT;
+  const venueMapEmbed = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_MAP_EMBED) || TN_MAP_EMBED_DEFAULT;
+  const venueMapLink = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_MAP_LINK) || TN_MAP_LINK_DEFAULT;
+
+  const venueNameEl = document.getElementById("venueNameText");
+  const venueAddressEl = document.getElementById("venueAddressText");
+  const venueMapIframeEl = document.getElementById("venueMapIframe");
+  const venueMapBtnEl = document.getElementById("venueMapBtn");
+
+  if (venueNameEl) venueNameEl.textContent = venueName;
+  if (venueAddressEl) venueAddressEl.textContent = venueAddress;
+  if (venueMapIframeEl) venueMapIframeEl.src = venueMapEmbed;
+  if (venueMapBtnEl) {
+    venueMapBtnEl.href = venueMapLink;
+    venueMapBtnEl.target = "_blank";
+    venueMapBtnEl.rel = "noopener noreferrer";
+  }
+
+  applyFeminineLuxuryTheme();
+  ensureFlexibleSlotOption();
   renderContactStrips();
+  setupMapFallback(venueAddress, venueMapLink, venueMapEmbed);
+  setupAmenitiesAndCrossSell(venueAddress);
   initAutoGallery();
+  bindFormDraftAutosave();
 
   const today = getLocalDateString(new Date());
-  eventDateInput.min = today;
-  eventDateInput.value = today;
+  if (eventDateInput) {
+    eventDateInput.min = today;
+    if (!eventDateInput.value || eventDateInput.value === "2026-09-12" || eventDateInput.value.startsWith("2026-09-")) {
+      eventDateInput.value = today;
+    }
+  }
 
   document.querySelectorAll(".layout-item").forEach(card => {
     card.addEventListener("click", () => {
-      document.getElementById("layoutStyle").value = card.dataset.layout;
-      bookingForm.scrollIntoView({ behavior: "smooth" });
+      const layoutEl = document.getElementById("layoutStyle");
+      if (layoutEl) layoutEl.value = card.dataset.layout;
+      if (bookingForm) bookingForm.scrollIntoView({ behavior: "smooth" });
     });
   });
 
+  normalizeCopy(venueAddress);
   calculatePrice();
   await fetchBookedSlots();
+  await syncDriveGalleryToTrucNguyen();
+  normalizeCopy(venueAddress);
   setInterval(fetchBookedSlots, 30000);
 });
 
+function applyFeminineLuxuryTheme() {
+  if (document.getElementById("tnFeminineLuxuryStyle")) return;
+  const style = document.createElement("style");
+  style.id = "tnFeminineLuxuryStyle";
+  style.textContent = `
+    :root {
+      --tn-bg: ${TN_THEME.bgWarm};
+      --tn-surface: ${TN_THEME.surfaceSoft};
+      --tn-dark: ${TN_THEME.primaryDark};
+      --tn-gold: ${TN_THEME.accentGold};
+      --tn-rose: ${TN_THEME.accentRoseGold};
+      --tn-text: ${TN_THEME.textMain};
+      --tn-muted: ${TN_THEME.textMuted};
+      --tn-border: ${TN_THEME.borderSoft};
+    }
+    body {
+      background: linear-gradient(180deg, ${TN_THEME.bgWarm} 0%, ${TN_THEME.surfaceSoft} 100%);
+      color: ${TN_THEME.textMain};
+    }
+    .card, .panel, .box, .pricing-card, .booking-card {
+      background: rgba(255, 253, 250, 0.96);
+      border: 1px solid ${TN_THEME.borderSoft};
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(46, 23, 34, 0.05);
+    }
+    .tn-amenity-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: ${TN_THEME.surfaceSoft};
+      color: ${TN_THEME.primaryDark};
+      border: 1px solid ${TN_THEME.borderSoft};
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function normalizeCopy(venueAddress) {
+  const addr = venueAddress || TN_ADDRESS_DEFAULT;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+  while ((node = walker.nextNode())) {
+    const val = node.nodeValue;
+    if (!val) continue;
+    const updated = val
+      .replace(/Khu D2D,\s*Đường N1,\s*Biên Hòa/gi, addr)
+      .replace(/Đường N1,\s*Phường Thống Nhất[^,\n]*,?\s*Biên Hòa[^,\n]*/gi, addr)
+      .replace(/Màn hình lớn/gi, "Máy chiếu")
+      .replace(/Đang tải hình ảnh không gian\.\.\./gi, "Không gian hội nghị & sự kiện Trúc Nguyên")
+      .replace(/Quán ăn kế bên tiện ích/gi, "Tiện ích ẩm thực sang trọng kế bên")
+      .replace(/xung quanh có quán ăn kế bên tiện ích/gi, "liền kề hệ thống quán ăn & tiện ích thuận tiện, nâng tầm trải nghiệm đón tiếp khách mời");
+    if (updated !== val) {
+      node.nodeValue = updated;
+    }
+  }
+}
+
+function setupMapFallback(venueAddress, venueMapLink, venueMapEmbed) {
+  const iframeEl = document.getElementById("venueMapIframe");
+  if (iframeEl && !iframeEl.src) {
+    iframeEl.src = venueMapEmbed;
+  }
+
+  const mapLinkEl =
+    document.getElementById("venueMapBtn") ||
+    document.querySelector('a[href*="maps.app.goo.gl"], a[href*="google.com/maps"]');
+  const host =
+    (iframeEl && iframeEl.parentElement) ||
+    (mapLinkEl && mapLinkEl.parentElement) ||
+    document.getElementById("mapContainer") ||
+    document.querySelector(".map-box");
+
+  if (host && !host.querySelector("iframe[data-tn-map-embed='1']")) {
+    const mapFrame = document.createElement("iframe");
+    mapFrame.setAttribute("data-tn-map-embed", "1");
+    mapFrame.src = venueMapEmbed;
+    mapFrame.title = `Bản đồ ${venueAddress}`;
+    mapFrame.loading = "lazy";
+    mapFrame.referrerPolicy = "no-referrer-when-downgrade";
+    mapFrame.style.cssText = `width:100%; height:240px; border:1px solid ${TN_THEME.borderSoft}; border-radius:14px; margin-bottom:10px; display:block;`;
+    host.insertBefore(mapFrame, mapLinkEl || host.firstChild);
+  }
+
+  if (mapLinkEl) {
+    mapLinkEl.href = venueMapLink;
+    mapLinkEl.target = "_blank";
+    mapLinkEl.rel = "noopener noreferrer";
+  }
+}
+
+function setupAmenitiesAndCrossSell(venueAddress) {
+  const badgeContainer = document.querySelector(
+    ".hero-badges, .badges, .amenities-list, .utilities-list"
+  );
+  if (badgeContainer) {
+    TN_AMENITIES.forEach(label => {
+      if (!badgeContainer.textContent.includes(label)) {
+        const chip = document.createElement("span");
+        chip.className = "tn-amenity-pill";
+        chip.style.margin = "4px 6px 4px 0";
+        chip.textContent = label;
+        badgeContainer.appendChild(chip);
+      }
+    });
+  } else {
+    const anchor =
+      document.getElementById("gallerySection") || document.querySelector("main") || document.body;
+    if (anchor && !document.getElementById("tnAmenitiesBar")) {
+      const bar = document.createElement("div");
+      bar.id = "tnAmenitiesBar";
+      bar.style.cssText = `margin:14px 0; padding:14px 16px; border-radius:14px; background:${TN_THEME.surfaceSoft}; border:1px solid ${TN_THEME.borderSoft}; display:flex; flex-wrap:wrap; gap:8px; align-items:center;`;
+      bar.innerHTML =
+        `<strong style="color:${TN_THEME.primaryDark}; width:100%; font-size:0.9rem;">Tiện ích tại Trúc Nguyên (${venueAddress}):</strong>` +
+        TN_AMENITIES.map(txt => `<span class="tn-amenity-pill">${txt}</span>`).join("");
+      anchor.parentNode.insertBefore(bar, anchor);
+    }
+  }
+
+  const offers = (typeof APP_CONFIG !== "undefined" && Array.isArray(APP_CONFIG.CROSS_SELL_OFFERS))
+    ? APP_CONFIG.CROSS_SELL_OFFERS
+    : [
+        {
+          title: "Đặc Quyền Du Lịch – Vé Máy Bay – Visa Trúc Nguyên",
+          desc: "Tặng ưu đãi voucher tour quốc tế / MICE / vé máy bay và hỗ trợ tư vấn visa, đón tiếp khách mời & diễn giả."
+        },
+        {
+          title: "Combo Tiệc Trà & Đón Tiếp Sang Trọng",
+          desc: "Ưu đãi khi đặt kèm tiệc trà, đồ uống tiếp khách và quà tặng tri ân khách tham dự sự kiện."
+        },
+        {
+          title: "Ưu Đãi Đặt Nhiều Buổi & Khách Thân Thiết",
+          desc: "Chính sách ưu đãi linh hoạt cho lịch định kỳ, hội nhóm doanh nghiệp và khách hàng đồng hành lâu dài."
+        }
+      ];
+
+  if (bookingForm && !document.getElementById("tnCrossSellBox")) {
+    const box = document.createElement("div");
+    box.id = "tnCrossSellBox";
+    box.style.cssText = `margin:14px 0; padding:14px 16px; border-radius:14px; background:#FFFDFB; border:1px solid ${TN_THEME.borderSoft};`;
+    box.innerHTML =
+      `<div style="font-weight:700; color:${TN_THEME.primaryDark}; margin-bottom:8px; font-size:0.92rem;">Đặc quyền & ưu đãi đồng hành cùng Trúc Nguyên</div>` +
+      offers
+        .map(
+          op => `
+        <div style="padding:8px 0; border-top:1px dashed ${TN_THEME.borderSoft}; font-size:0.84rem;">
+          <div style="font-weight:700; color:${TN_THEME.accentGold};">${op.title}</div>
+          <div style="color:${TN_THEME.textMuted}; margin-top:2px;">${op.desc}</div>
+        </div>`
+        )
+        .join("");
+    bookingForm.parentNode.insertBefore(box, bookingForm.nextSibling);
+  }
+}
+
+function ensureFlexibleSlotOption() {
+  if (!timeSlotSelect) return;
+  const exists = Array.from(timeSlotSelect.options).some(o => o.value.includes("Linh hoạt"));
+  if (!exists) {
+    const opt = document.createElement("option");
+    opt.value = "Khung giờ / Thời lượng linh hoạt khác (Tùy chỉnh)";
+    opt.textContent = "Khung giờ / Thời lượng linh hoạt khác (Tùy chỉnh)";
+    timeSlotSelect.appendChild(opt);
+  }
+}
+
+function bindFormDraftAutosave() {
+  if (!bookingForm) return;
+  const draftKey = "truc_nguyen_booking_draft_v1";
+  const fields = Array.from(
+    bookingForm.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"], textarea')
+  );
+  if (!fields.length) return;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey) || "{}");
+    fields.forEach((el, idx) => {
+      if (el.id === "website_url") return;
+      const key = el.id || el.name || `field_${idx}`;
+      if (!el.value && saved[key]) el.value = saved[key];
+      el.addEventListener("input", () => {
+        saved[key] = el.value;
+        localStorage.setItem(draftKey, JSON.stringify(saved));
+      });
+    });
+  } catch (_) {}
+}
+
 function renderContactStrips() {
   const container = document.getElementById("contactCardsList");
-  const contacts = APP_CONFIG.CONTACTS || [];
+  if (!container) return;
+  const contacts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.CONTACTS) || [];
   container.innerHTML = contacts.map(c => `
     <div class="contact-strip">
       <div><strong>${c.label}:</strong> <span>${c.phone}</span></div>
@@ -59,7 +301,8 @@ function renderContactStrips() {
 
 window.toggleContactPopup = function(type) {
   const popup = document.getElementById("contactMenuPopup");
-  const contacts = APP_CONFIG.CONTACTS || [];
+  if (!popup) return;
+  const contacts = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.CONTACTS) || [];
   if (popup.style.display === "block" && popup.dataset.type === type) {
     popup.style.display = "none";
     return;
@@ -75,52 +318,62 @@ window.toggleContactPopup = function(type) {
 };
 
 window.selectPackage = function(guestCount, layoutName) {
-  guestsInput.value = guestCount;
-  document.getElementById("layoutStyle").value = layoutName;
+  if (guestsInput) guestsInput.value = guestCount;
+  const layoutEl = document.getElementById("layoutStyle");
+  if (layoutEl) layoutEl.value = layoutName;
   calculatePrice();
-  document.getElementById("bookingSection").scrollIntoView({ behavior: "smooth" });
+  const bookingSec = document.getElementById("bookingSection");
+  if (bookingSec) bookingSec.scrollIntoView({ behavior: "smooth" });
 };
 
 function initAutoGallery() {
-  const track = document.getElementById("slidesTrack");
-  const dotsContainer = document.getElementById("sliderDots");
-  const images = APP_CONFIG.GALLERY_IMAGES || [];
-  if (images.length === 0) return;
+  const track = document.getElementById("slidesTrack") || document.getElementById("sliderTrack") || document.querySelector(".slider-track");
+  const dotsContainer = document.getElementById("sliderDots") || document.querySelector(".slider-dots");
+  const images = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.GALLERY_IMAGES) || [];
+  if (!track || images.length === 0) return;
 
   const fallbackSvg = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
-      <rect width="800" height="450" fill="#102A43"/>
-      <rect x="30" y="30" width="740" height="390" rx="16" fill="none" stroke="#C5A059" stroke-width="2" stroke-dasharray="8 8"/>
-      <text x="400" y="210" font-family="serif" font-size="24" font-weight="bold" fill="#F3E5AB" text-anchor="middle">TRÚC NGUYÊN EVENT & MEETING SPACE</text>
-      <text x="400" y="250" font-family="sans-serif" font-size="15" fill="#D9E2EC" text-anchor="middle">Tải ảnh thực tế vào thư mục images/ (1.jpg, 2.jpg...) để tự động trình chiếu</text>
+      <rect width="800" height="450" fill="#2E1722"/>
+      <rect x="30" y="30" width="740" height="390" rx="16" fill="none" stroke="#D6A373" stroke-width="2" stroke-dasharray="8 8"/>
+      <text x="400" y="210" font-family="serif" font-size="24" font-weight="bold" fill="#FFF8F3" text-anchor="middle">TRÚC NGUYÊN EVENT & MEETING SPACE</text>
+      <text x="400" y="250" font-family="sans-serif" font-size="15" fill="#F7ECE8" text-anchor="middle">59 N1, Phường Trấn Biên, Đồng Nai 76108 • Máy chiếu & 4 Micro không dây</text>
     </svg>`
   );
 
   track.innerHTML = images.map(img => `
-    <div class="slide-item">
+    <div class="slide-item slide">
       <img src="${img.src}" alt="${img.caption}" onerror="this.onerror=null; this.src='${fallbackSvg}';" />
     </div>
   `).join("");
 
-  dotsContainer.innerHTML = images.map((_, idx) => `
-    <span class="dot ${idx === 0 ? 'active' : ''}" onclick="goToSlide(${idx})"></span>
-  `).join("");
+  if (dotsContainer) {
+    dotsContainer.innerHTML = images.map((_, idx) => `
+      <span class="dot ${idx === 0 ? 'active' : ''}" onclick="goToSlide(${idx})"></span>
+    `).join("");
+  }
 
+  currentSlideIndex = 0;
   updateSlideUI();
   startAutoSlide();
 
-  const sliderWrapper = document.getElementById("gallerySlider");
-  sliderWrapper.addEventListener("mouseenter", () => clearInterval(slideTimer));
-  sliderWrapper.addEventListener("mouseleave", startAutoSlide);
+  const sliderWrapper = document.getElementById("gallerySlider") || track.parentElement;
+  if (sliderWrapper) {
+    sliderWrapper.addEventListener("mouseenter", () => clearInterval(slideTimer));
+    sliderWrapper.addEventListener("mouseleave", startAutoSlide);
+  }
 }
 
 function startAutoSlide() {
   clearInterval(slideTimer);
-  slideTimer = setInterval(() => moveSlide(1), APP_CONFIG.SLIDE_INTERVAL_MS || 3800);
+  const intervalMs = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SLIDE_INTERVAL_MS) || 3800;
+  slideTimer = setInterval(() => moveSlide(1), intervalMs);
 }
 
 window.moveSlide = function(step) {
-  const total = APP_CONFIG.GALLERY_IMAGES.length;
+  const images = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.GALLERY_IMAGES) || [];
+  const total = images.length;
+  if (!total) return;
   currentSlideIndex = (currentSlideIndex + step + total) % total;
   updateSlideUI();
 };
@@ -132,14 +385,54 @@ window.goToSlide = function(idx) {
 };
 
 function updateSlideUI() {
-  const track = document.getElementById("slidesTrack");
+  const track = document.getElementById("slidesTrack") || document.getElementById("sliderTrack") || document.querySelector(".slider-track");
   const caption = document.getElementById("slideCaption");
   const dots = document.querySelectorAll(".dot");
-  const images = APP_CONFIG.GALLERY_IMAGES;
+  const images = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.GALLERY_IMAGES) || [];
+  if (!track || !images.length) return;
 
+  currentSlideIndex = ((currentSlideIndex % images.length) + images.length) % images.length;
   track.style.transform = `translateX(-${currentSlideIndex * 100}%)`;
-  caption.textContent = `${currentSlideIndex + 1}/${images.length} — ${images[currentSlideIndex].caption}`;
+  if (caption) {
+    caption.textContent = `${currentSlideIndex + 1}/${images.length} — ${images[currentSlideIndex].caption}`;
+  }
   dots.forEach((d, i) => d.classList.toggle("active", i === currentSlideIndex));
+}
+
+async function syncDriveGalleryToTrucNguyen() {
+  if (typeof APP_CONFIG === "undefined" || !APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getGallery&_t=${Date.now()}`, {
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    const data = await res.json();
+    if (data.status !== "success" || !Array.isArray(data.images) || data.images.length === 0) return;
+
+    const checked = await Promise.all(data.images.map(item => new Promise(resolve => {
+      const img = new Image();
+      const t = setTimeout(() => resolve(null), 3500);
+      img.onload = () => {
+        clearTimeout(t);
+        resolve(img.naturalWidth >= img.naturalHeight && img.naturalWidth >= 500 ? item : null);
+      };
+      img.onerror = () => {
+        clearTimeout(t);
+        resolve(null);
+      };
+      img.src = item.src;
+    })));
+
+    const goodImages = checked.filter(Boolean);
+    if (goodImages.length === 0) return;
+
+    APP_CONFIG.GALLERY_IMAGES = goodImages;
+    initAutoGallery();
+  } catch (err) {
+    // Giữ nguyên bộ ảnh dự phòng nếu Drive lỗi hoặc chưa cấp quyền
+  }
 }
 
 function getLocalDateString(dateObj) {
@@ -148,8 +441,9 @@ function getLocalDateString(dateObj) {
 }
 
 async function fetchBookedSlots() {
-  if (!APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) {
-    document.getElementById("lastSyncTime").textContent = "Cần dán link /exec vào config.js";
+  const syncEl = document.getElementById("lastSyncTime");
+  if (typeof APP_CONFIG === "undefined" || !APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) {
+    if (syncEl) syncEl.textContent = "Cần dán link /exec vào config.js";
     renderVisualCalendar();
     updateSlotAvailability();
     return;
@@ -161,10 +455,10 @@ async function fetchBookedSlots() {
     if (json.status === "success") {
       bookedSlotsData = json.booked || [];
       const nowStr = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-      document.getElementById("lastSyncTime").textContent = `Cập nhật: ${nowStr}`;
+      if (syncEl) syncEl.textContent = `Cập nhật: ${nowStr}`;
     }
   } catch (e) {
-    document.getElementById("lastSyncTime").textContent = "Đang kết nối máy chủ...";
+    if (syncEl) syncEl.textContent = "Đang kết nối máy chủ...";
   }
   renderVisualCalendar();
   updateSlotAvailability();
@@ -173,6 +467,8 @@ async function fetchBookedSlots() {
 function renderVisualCalendar() {
   const headerRow = document.getElementById("calendarHeaderRow");
   const calendarBody = document.getElementById("calendarBody");
+  if (!headerRow || !calendarBody) return;
+
   const slots = [
     "Sáng sớm BNI (06:45 - 08:30)",
     "Sáng (09:00 - 12:00)",
@@ -216,43 +512,46 @@ function getSlotState(dateIso, slotName) {
 }
 
 window.quickSelectSlot = function(dateIso, slotName) {
-  eventDateInput.value = dateIso;
-  timeSlotSelect.value = slotName;
+  if (eventDateInput) eventDateInput.value = dateIso;
+  if (timeSlotSelect) timeSlotSelect.value = slotName;
   updateSlotAvailability();
-  bookingForm.scrollIntoView({ behavior: "smooth" });
+  if (bookingForm) bookingForm.scrollIntoView({ behavior: "smooth" });
 };
 
-// Tự động nhận diện Khách hàng Thân thiết VIP khi nhập đủ 10 số điện thoại
-phoneInput.addEventListener("blur", async () => {
-  const cleanPhone = phoneInput.value.replace(/\s+/g, "");
-  if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(cleanPhone)) return;
-  if (!APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
+if (phoneInput) {
+  phoneInput.addEventListener("blur", async () => {
+    const cleanPhone = phoneInput.value.replace(/\s+/g, "");
+    if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(cleanPhone)) return;
+    if (typeof APP_CONFIG === "undefined" || !APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
 
-  try {
-    const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=checkVip&phone=${encodeURIComponent(cleanPhone)}`);
-    const json = await res.json();
-    const vipBox = document.getElementById("vipMemberNotice");
-    if (json.status === "success" && json.discountPercent > 0) {
-      vipDiscountPercent = json.discountPercent;
-      vipTierName = json.tierName;
-      vipBox.style.display = "block";
-      vipBox.innerHTML = `👑 Chào mừng Khách hàng Thân thiết <b>${json.tierName}</b> (${json.bookingCount} lần đặt)! Hệ thống tự động áp dụng ưu đãi <b>-${json.discountPercent}%</b> phí thuê phòng.`;
-      calculatePrice();
-    } else {
-      vipDiscountPercent = 0;
-      vipTierName = "";
-      vipBox.style.display = "none";
-      calculatePrice();
-    }
-  } catch (e) {}
-});
+    try {
+      const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=checkVip&phone=${encodeURIComponent(cleanPhone)}`);
+      const json = await res.json();
+      const vipBox = document.getElementById("vipMemberNotice");
+      if (json.status === "success" && json.discountPercent > 0) {
+        vipDiscountPercent = json.discountPercent;
+        vipTierName = json.tierName;
+        if (vipBox) {
+          vipBox.style.display = "block";
+          vipBox.innerHTML = `👑 Chào mừng Khách hàng Thân thiết <b>${json.tierName}</b> (${json.bookingCount} lần đặt)! Hệ thống tự động áp dụng ưu đãi <b>-${json.discountPercent}%</b> phí thuê phòng.`;
+        }
+        calculatePrice();
+      } else {
+        vipDiscountPercent = 0;
+        vipTierName = "";
+        if (vipBox) vipBox.style.display = "none";
+        calculatePrice();
+      }
+    } catch (e) {}
+  });
+}
 
 window.applyPromoCode = async function() {
-  const code = document.getElementById("promoCode").value.trim().toUpperCase();
+  const promoInput = document.getElementById("promoCode");
   const msgEl = document.getElementById("promoMsg");
-  if (!code) return;
+  const code = promoInput ? promoInput.value.trim().toUpperCase() : "";
+  if (!code || !msgEl) return;
 
-  // Mã mặc định tích hợp sẵn + kiểm tra trên Google Sheets
   if (code === "BNI2026" || code === "TRUCNGUYEN10") {
     appliedPromoDiscount = 10;
     appliedPromoName = code;
@@ -284,8 +583,11 @@ window.applyPromoCode = async function() {
 };
 
 function getLeadDaysAndPolicy() {
-  const selectedStr = eventDateInput.value;
-  if (!selectedStr) return { diffDays: 10, depositRate: 0.3, holdHours: 24, label: "Đặt trước > 7 ngày: Cọc 30% (Giữ chỗ 24 giờ)" };
+  const selectedStr = eventDateInput ? eventDateInput.value : "";
+  const slotVal = timeSlotSelect ? timeSlotSelect.value : "";
+  if (!selectedStr) {
+    return { diffDays: 10, depositRate: 0.3, holdHours: 24, label: "Đặt trước > 7 ngày: Cọc 30% (Giữ chỗ 24 giờ)" };
+  }
 
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -293,8 +595,7 @@ function getLeadDaysAndPolicy() {
   const eventMidnight = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   const diffDays = Math.round((eventMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
 
-  // Kiểm tra đặt quá sát giờ (< 12 tiếng) để khóa in Backdrop / đặt bánh gấp
-  const slotStartHour = timeSlotSelect.value.includes("Sáng sớm") ? 6 : (timeSlotSelect.value.includes("Sáng") ? 9 : (timeSlotSelect.value.includes("Chiều") ? 13 : 18));
+  const slotStartHour = slotVal.includes("Sáng sớm") ? 6 : (slotVal.includes("Sáng") ? 9 : (slotVal.includes("Chiều") ? 13 : 18));
   const eventStartExact = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), slotStartHour, 0, 0);
   const diffHours = (eventStartExact - now) / (1000 * 60 * 60);
 
@@ -303,16 +604,16 @@ function getLeadDaysAndPolicy() {
   const chkTeabreak = document.getElementById("chkTeabreak");
 
   if (diffHours < 12) {
-    chkBackdrop.checked = false;
-    chkBackdrop.disabled = true;
-    chkTeabreak.checked = false;
-    chkTeabreak.disabled = true;
-    urgentWarn.style.display = "block";
-    urgentWarn.textContent = "⚠️ Sự kiện diễn ra trong vòng dưới 12 giờ: Tạm khóa đặt in Backdrop & Tiệc bánh gấp trên web (Vui lòng gọi Hotline 0911.092.727 nếu cần hỗ trợ gấp).";
+    if (chkBackdrop) { chkBackdrop.checked = false; chkBackdrop.disabled = true; }
+    if (chkTeabreak) { chkTeabreak.checked = false; chkTeabreak.disabled = true; }
+    if (urgentWarn) {
+      urgentWarn.style.display = "block";
+      urgentWarn.textContent = "⚠️ Sự kiện diễn ra trong vòng dưới 12 giờ: Tạm khóa đặt in Backdrop & Tiệc bánh gấp trên web (Vui lòng gọi Hotline 0911.092.727 nếu cần hỗ trợ gấp).";
+    }
   } else {
-    chkBackdrop.disabled = false;
-    chkTeabreak.disabled = false;
-    urgentWarn.style.display = "none";
+    if (chkBackdrop) chkBackdrop.disabled = false;
+    if (chkTeabreak) chkTeabreak.disabled = false;
+    if (urgentWarn) urgentWarn.style.display = "none";
   }
 
   if (diffDays <= 3) {
@@ -339,6 +640,7 @@ function getLeadDaysAndPolicy() {
 }
 
 function updateSlotAvailability() {
+  if (!eventDateInput || !timeSlotSelect) return;
   const selectedDate = eventDateInput.value;
   const now = new Date();
   const todayIso = getLocalDateString(now);
@@ -373,31 +675,33 @@ function updateSlotAvailability() {
     if (!isDisabled) availableCount++;
   });
 
-  if (availableCount === 0) {
-    availabilityStatus.className = "availability-badge busy";
-    availabilityStatus.textContent = "⚠️ Ngày này đã kín lịch hoặc hết khung giờ khả dụng. Vui lòng chọn ngày khác!";
-    submitBtn.disabled = true;
-  } else {
-    availabilityStatus.className = "availability-badge ok";
-    availabilityStatus.textContent = `✅ Ngày ${selectedDate.split("-").reverse().join("/")} còn ${availableCount} khung giờ trống.`;
-    submitBtn.disabled = false;
-    if (timeSlotSelect.selectedOptions[0].disabled) {
-      const firstValid = Array.from(timeSlotSelect.options).find(o => !o.disabled);
-      if (firstValid) timeSlotSelect.value = firstValid.value;
+  if (availabilityStatus) {
+    if (availableCount === 0) {
+      availabilityStatus.className = "availability-badge busy";
+      availabilityStatus.textContent = "⚠️ Ngày này đã kín lịch hoặc hết khung giờ khả dụng. Vui lòng chọn ngày khác!";
+      if (submitBtn) submitBtn.disabled = true;
+    } else {
+      availabilityStatus.className = "availability-badge ok";
+      availabilityStatus.textContent = `✅ Ngày ${selectedDate.split("-").reverse().join("/")} còn ${availableCount} khung giờ trống.`;
+      if (submitBtn) submitBtn.disabled = false;
+      if (timeSlotSelect.selectedOptions[0] && timeSlotSelect.selectedOptions[0].disabled) {
+        const firstValid = Array.from(timeSlotSelect.options).find(o => !o.disabled);
+        if (firstValid) timeSlotSelect.value = firstValid.value;
+      }
     }
   }
   calculatePrice();
 }
 
 function calculatePrice() {
-  const guests = parseInt(guestsInput.value) || 0;
-  const slotVal = timeSlotSelect.value;
-  const sessions = isRecurringCheckbox.checked ? 4 : 1;
+  const guests = guestsInput ? (parseInt(guestsInput.value) || 0) : 0;
+  const slotVal = timeSlotSelect ? timeSlotSelect.value : "";
+  const isFlexibleSlot = slotVal.includes("Linh hoạt");
+  const sessions = (isRecurringCheckbox && isRecurringCheckbox.checked) ? 4 : 1;
   const policy = getLeadDaysAndPolicy();
 
-  depositPolicyBanner.textContent = policy.label;
+  if (depositPolicyBanner) depositPolicyBanner.textContent = policy.label;
 
-  // 1. Giá thuê phòng cơ bản 1 buổi
   let singleSessionBase = 1800000;
   if (guests > 60) singleSessionBase = 4800000;
   else if (guests >= 30) singleSessionBase = 3000000;
@@ -408,14 +712,15 @@ function calculatePrice() {
     singleSessionBase = Math.round(singleSessionBase * 0.9);
   } else if (slotVal.includes("Cả ngày")) {
     singleSessionBase = Math.round(singleSessionBase * 2 * 0.85);
+  } else if (isFlexibleSlot) {
+    singleSessionBase = Math.max(1500000, Math.round(singleSessionBase * 1.15));
   }
 
   const grossRoomPrice = singleSessionBase * sessions;
 
-  // 2. Chiết khấu cao nhất (Định kỳ 20% / VIP / Mã ưu đãi)
   let bestDiscountRate = 0;
   let discountReason = "";
-  if (isRecurringCheckbox.checked) {
+  if (!isFlexibleSlot && isRecurringCheckbox && isRecurringCheckbox.checked) {
     bestDiscountRate = 0.20;
     discountReason = "Ưu đãi Đặt định kỳ 4 tuần (-20%)";
   }
@@ -431,7 +736,6 @@ function calculatePrice() {
   const discountMoney = Math.round(grossRoomPrice * bestDiscountRate);
   const netRoomPrice = grossRoomPrice - discountMoney;
 
-  // 3. Dịch vụ tiệc & đối tác liên kết (Tính doanh thu + giá vốn đối tác)
   let addonsRevenue = 0;
   let partnerCostTotal = 0;
   let addonsList = [];
@@ -451,31 +755,45 @@ function calculatePrice() {
   document.querySelectorAll(".eco-chk:checked").forEach(chk => ecoList.push(chk.value));
 
   const subTotal = netRoomPrice + addonsRevenue;
-  const isVat = needVatCheckbox.checked;
+  const isVat = needVatCheckbox ? needVatCheckbox.checked : false;
   const vatCost = isVat ? Math.round(subTotal * 0.08) : 0;
   const total = subTotal + vatCost;
   const deposit = Math.round(total * policy.depositRate);
   const pctText = Math.round(policy.depositRate * 100) + "%";
 
-  document.getElementById("sessionCountLabel").textContent = sessions > 1 ? `(${sessions} tuần liên tiếp)` : "(1 buổi)";
-  document.getElementById("roomBasePrice").textContent = grossRoomPrice.toLocaleString("vi-VN") + " VNĐ";
+  const sessionCountLabel = document.getElementById("sessionCountLabel");
+  const roomBasePrice = document.getElementById("roomBasePrice");
+  const discountRow = document.getElementById("discountRow");
+  const discountLabel = document.getElementById("discountLabel");
+  const discountAmount = document.getElementById("discountAmount");
+  const addonsTotalPrice = document.getElementById("addonsTotalPrice");
+  const vatRow = document.getElementById("vatRow");
+  const vatAmount = document.getElementById("vatAmount");
+  const estimatedPrice = document.getElementById("estimatedPrice");
+  const depositPercentLabel = document.getElementById("depositPercentLabel");
+  const depositAmount = document.getElementById("depositAmount");
+  const stickyLabel = document.getElementById("stickyLabel");
+  const stickyDepositPrice = document.getElementById("stickyDepositPrice");
+
+  if (sessionCountLabel) sessionCountLabel.textContent = sessions > 1 ? `(${sessions} tuần liên tiếp)` : "(1 buổi)";
+  if (roomBasePrice) roomBasePrice.textContent = grossRoomPrice.toLocaleString("vi-VN") + " VNĐ";
 
   if (discountMoney > 0) {
-    document.getElementById("discountRow").style.display = "flex";
-    document.getElementById("discountLabel").textContent = discountReason + ":";
-    document.getElementById("discountAmount").textContent = "-" + discountMoney.toLocaleString("vi-VN") + " VNĐ";
-  } else {
-    document.getElementById("discountRow").style.display = "none";
+    if (discountRow) discountRow.style.display = "flex";
+    if (discountLabel) discountLabel.textContent = discountReason + ":";
+    if (discountAmount) discountAmount.textContent = "-" + discountMoney.toLocaleString("vi-VN") + " VNĐ";
+  } else if (discountRow) {
+    discountRow.style.display = "none";
   }
 
-  document.getElementById("addonsTotalPrice").textContent = addonsRevenue.toLocaleString("vi-VN") + " VNĐ";
-  document.getElementById("vatRow").style.display = isVat ? "flex" : "none";
-  document.getElementById("vatAmount").textContent = vatCost.toLocaleString("vi-VN") + " VNĐ";
-  document.getElementById("estimatedPrice").textContent = total.toLocaleString("vi-VN") + " VNĐ";
-  document.getElementById("depositPercentLabel").textContent = policy.depositRate === 1 ? "Thanh toán 100% giữ lịch gấp:" : `Đặt cọc giữ lịch (${pctText}):`;
-  document.getElementById("depositAmount").textContent = deposit.toLocaleString("vi-VN") + " VNĐ";
-  document.getElementById("stickyLabel").textContent = policy.depositRate === 1 ? "Thanh toán 100%:" : `Đặt cọc (${pctText}):`;
-  document.getElementById("stickyDepositPrice").textContent = deposit.toLocaleString("vi-VN") + "đ";
+  if (addonsTotalPrice) addonsTotalPrice.textContent = addonsRevenue.toLocaleString("vi-VN") + " VNĐ";
+  if (vatRow) vatRow.style.display = isVat ? "flex" : "none";
+  if (vatAmount) vatAmount.textContent = vatCost.toLocaleString("vi-VN") + " VNĐ";
+  if (estimatedPrice) estimatedPrice.textContent = total.toLocaleString("vi-VN") + " VNĐ";
+  if (depositPercentLabel) depositPercentLabel.textContent = policy.depositRate === 1 ? "Thanh toán 100% giữ lịch gấp:" : `Đặt cọc giữ lịch (${pctText}):`;
+  if (depositAmount) depositAmount.textContent = deposit.toLocaleString("vi-VN") + " VNĐ";
+  if (stickyLabel) stickyLabel.textContent = policy.depositRate === 1 ? "Thanh toán 100%:" : `Đặt cọc (${pctText}):`;
+  if (stickyDepositPrice) stickyDepositPrice.textContent = deposit.toLocaleString("vi-VN") + "đ";
 
   return {
     sessions,
@@ -492,137 +810,175 @@ function calculatePrice() {
   };
 }
 
-needVatCheckbox.addEventListener("change", () => {
-  vatFieldsBox.style.display = needVatCheckbox.checked ? "block" : "none";
-  calculatePrice();
-});
+if (needVatCheckbox) {
+  needVatCheckbox.addEventListener("change", () => {
+    if (vatFieldsBox) vatFieldsBox.style.display = needVatCheckbox.checked ? "block" : "none";
+    calculatePrice();
+  });
+}
 
-[eventDateInput, timeSlotSelect].forEach(el => el.addEventListener("change", updateSlotAvailability));
+[eventDateInput, timeSlotSelect].forEach(el => {
+  if (el) el.addEventListener("change", updateSlotAvailability);
+});
 [guestsInput, isRecurringCheckbox].forEach(el => {
-  el.addEventListener("change", calculatePrice);
-  el.addEventListener("input", calculatePrice);
+  if (el) {
+    el.addEventListener("change", calculatePrice);
+    el.addEventListener("input", calculatePrice);
+  }
 });
 document.querySelectorAll(".addon-chk, .eco-chk").forEach(el => el.addEventListener("change", calculatePrice));
 
-bookingForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const statusMsg = document.getElementById("statusMsg");
-  if (document.getElementById("website_url").value !== "") return;
+if (bookingForm) {
+  bookingForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusMsg = document.getElementById("statusMsg");
+    const honeypotEl = document.getElementById("website_url");
+    if (honeypotEl && honeypotEl.value !== "") return;
 
-  const fullName = document.getElementById("fullName").value.trim();
-  const phone = phoneInput.value.trim();
-  const guests = parseInt(guestsInput.value);
-  const isVat = needVatCheckbox.checked;
+    const fullNameEl = document.getElementById("fullName");
+    const fullName = fullNameEl ? fullNameEl.value.trim() : "";
+    const phone = phoneInput ? phoneInput.value.trim() : "";
+    const guests = guestsInput ? parseInt(guestsInput.value) : 0;
+    const isVat = needVatCheckbox ? needVatCheckbox.checked : false;
 
-  if (fullName.length < 2) {
-    statusMsg.style.color = "#B91C1C";
-    statusMsg.textContent = "Vui lòng nhập họ tên hoặc tên công ty.";
-    return;
-  }
-  if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phone.replace(/\s+/g, ""))) {
-    statusMsg.style.color = "#B91C1C";
-    statusMsg.textContent = "Số điện thoại Việt Nam không hợp lệ (VD: 0909123456).";
-    return;
-  }
-  if (guests < 5 || guests > 100) {
-    statusMsg.style.color = "#B91C1C";
-    statusMsg.textContent = "Số lượng khách hợp lệ từ 5 đến 100 người.";
-    return;
-  }
-  if (isVat && !document.getElementById("taxCode").value.trim()) {
-    statusMsg.style.color = "#B91C1C";
-    statusMsg.textContent = "Vui lòng nhập Mã số thuế để xuất hóa đơn VAT.";
-    return;
-  }
-
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Đang khóa lịch & khởi tạo hợp đồng...";
-  statusMsg.textContent = "";
-
-  const calc = calculatePrice();
-  const bookingCode = "TN" + Date.now().toString().slice(-6);
-
-  const vatInfo = isVat
-    ? `[XUẤT VAT] MST: ${document.getElementById("taxCode").value.trim()} | Email: ${document.getElementById("companyEmail").value.trim()} | ĐC: ${document.getElementById("companyAddress").value.trim()}`
-    : "Không xuất VAT";
-
-  const payload = {
-    bookingCode,
-    fullName,
-    phone,
-    email: document.getElementById("clientEmail").value.trim(),
-    guests,
-    eventDate: eventDateInput.value,
-    timeSlot: timeSlotSelect.value,
-    sessions: calc.sessions,
-    layoutStyle: document.getElementById("layoutStyle").value,
-    teabreak: calc.addonsSummary,
-    ecosystem: calc.ecoSummary,
-    vatInfo,
-    notes: document.getElementById("notes").value.trim(),
-    netRoomPrice: calc.netRoomPrice,
-    addonsRevenue: calc.addonsRevenue,
-    partnerCostTotal: calc.partnerCostTotal,
-    vatCost: calc.vatCost,
-    estimatedPrice: calc.total,
-    depositAmount: calc.deposit,
-    depositRate: calc.depositRate,
-    holdHours: calc.holdHours
-  };
-
-  try {
-    const response = await fetch(APP_CONFIG.SCRIPT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    const result = await response.json();
-
-    if (result.status === "conflict") {
-      statusMsg.style.color = "#B91C1C";
-      statusMsg.textContent = `⚠️ Khung giờ ngày ${result.conflictDate || eventDateInput.value} vừa có khách đặt trước. Vui lòng chọn khung giờ khác!`;
-      await fetchBookedSlots();
+    if (fullName.length < 2) {
+      if (statusMsg) { statusMsg.style.color = "#B91C1C"; statusMsg.textContent = "Vui lòng nhập họ tên hoặc tên công ty."; }
+      return;
+    }
+    if (!/^(0|\+84)[3|5|7|8|9][0-9]{8}$/.test(phone.replace(/\s+/g, ""))) {
+      if (statusMsg) { statusMsg.style.color = "#B91C1C"; statusMsg.textContent = "Số điện thoại Việt Nam không hợp lệ (VD: 0909123456)."; }
+      return;
+    }
+    if (guests < 5 || guests > 100) {
+      if (statusMsg) { statusMsg.style.color = "#B91C1C"; statusMsg.textContent = "Số lượng khách hợp lệ từ 5 đến 100 người."; }
+      return;
+    }
+    const taxCodeEl = document.getElementById("taxCode");
+    if (isVat && (!taxCodeEl || !taxCodeEl.value.trim())) {
+      if (statusMsg) { statusMsg.style.color = "#B91C1C"; statusMsg.textContent = "Vui lòng nhập Mã số thuế để xuất hóa đơn VAT."; }
       return;
     }
 
-    if (result.status === "spam_limit") {
-      statusMsg.style.color = "#B91C1C";
-      statusMsg.textContent = "⚠️ Số điện thoại của bạn đang có 2 đơn chờ thanh toán. Vui lòng hoàn tất thanh toán đơn cũ trước khi đặt thêm!";
-      return;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang khóa lịch & khởi tạo hợp đồng...";
     }
+    if (statusMsg) statusMsg.textContent = "";
 
-    if (result.status === "success") {
-      statusMsg.style.color = "#15803D";
-      statusMsg.textContent = `✅ Giữ lịch thành công! Hệ thống giữ chỗ tự động trong ${calc.holdHours} giờ.`;
+    const calc = calculatePrice();
+    const bookingCode = "TN" + Date.now().toString().slice(-6);
 
-      const qrUrl = `https://img.vietqr.io/image/${APP_CONFIG.BANK_ID}-${APP_CONFIG.ACCOUNT_NO}-compact2.png?amount=${calc.deposit}&addInfo=${encodeURIComponent(bookingCode + " COC PHONG HOP")}&accountName=${encodeURIComponent(APP_CONFIG.ACCOUNT_NAME)}`;
-      document.getElementById("bookingCode").textContent = bookingCode;
-      document.getElementById("paymentInstructionText").innerHTML = `Quét mã <b>VietQR MoMo (0937.303.032)</b> bằng App Ngân hàng hoặc MoMo để thanh toán <b>${Math.round(calc.depositRate * 100)}%</b> (${calc.deposit.toLocaleString("vi-VN")}đ) trong vòng <b>${calc.holdHours} giờ</b>:`;
-      document.getElementById("vietqrImg").src = qrUrl;
-      document.getElementById("paymentModal").style.display = "block";
-      document.getElementById("paymentModal").scrollIntoView({ behavior: "smooth" });
+    const companyEmailEl = document.getElementById("companyEmail");
+    const companyAddressEl = document.getElementById("companyAddress");
+    const clientEmailEl = document.getElementById("clientEmail");
+    const layoutStyleEl = document.getElementById("layoutStyle");
+    const notesEl = document.getElementById("notes");
 
-      await fetchBookedSlots();
+    const vatInfo = isVat
+      ? `[XUẤT VAT] MST: ${taxCodeEl ? taxCodeEl.value.trim() : ""} | Email: ${companyEmailEl ? companyEmailEl.value.trim() : ""} | ĐC: ${companyAddressEl ? companyAddressEl.value.trim() : ""}`
+      : "Không xuất VAT";
+
+    const payload = {
+      bookingCode,
+      fullName,
+      phone,
+      email: clientEmailEl ? clientEmailEl.value.trim() : "",
+      guests,
+      eventDate: eventDateInput ? eventDateInput.value : "",
+      timeSlot: timeSlotSelect ? timeSlotSelect.value : "",
+      sessions: calc.sessions,
+      layoutStyle: layoutStyleEl ? layoutStyleEl.value : "",
+      teabreak: calc.addonsSummary,
+      ecosystem: calc.ecoSummary,
+      vatInfo,
+      notes: notesEl ? notesEl.value.trim() : "",
+      netRoomPrice: calc.netRoomPrice,
+      addonsRevenue: calc.addonsRevenue,
+      partnerCostTotal: calc.partnerCostTotal,
+      vatCost: calc.vatCost,
+      estimatedPrice: calc.total,
+      depositAmount: calc.deposit,
+      depositRate: calc.depositRate,
+      holdHours: calc.holdHours
+    };
+
+    try {
+      const response = await fetch(APP_CONFIG.SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+
+      if (result.status === "conflict") {
+        if (statusMsg) {
+          statusMsg.style.color = "#B91C1C";
+          statusMsg.textContent = `⚠️ Khung giờ ngày ${result.conflictDate || (eventDateInput ? eventDateInput.value : "")} vừa có khách đặt trước. Vui lòng chọn khung giờ khác!`;
+        }
+        await fetchBookedSlots();
+        return;
+      }
+
+      if (result.status === "spam_limit") {
+        if (statusMsg) {
+          statusMsg.style.color = "#B91C1C";
+          statusMsg.textContent = "⚠️ Số điện thoại của bạn đang có 2 đơn chờ thanh toán. Vui lòng hoàn tất thanh toán đơn cũ trước khi đặt thêm!";
+        }
+        return;
+      }
+
+      if (result.status === "success") {
+        try { localStorage.removeItem("truc_nguyen_booking_draft_v1"); } catch (_) {}
+        if (statusMsg) {
+          statusMsg.style.color = "#15803D";
+          statusMsg.textContent = `✅ Giữ lịch thành công! Hệ thống giữ chỗ tự động trong ${calc.holdHours} giờ.`;
+        }
+
+        const qrUrl = `https://img.vietqr.io/image/${APP_CONFIG.BANK_ID}-${APP_CONFIG.ACCOUNT_NO}-compact2.png?amount=${calc.deposit}&addInfo=${encodeURIComponent(bookingCode + " COC PHONG HOP")}&accountName=${encodeURIComponent(APP_CONFIG.ACCOUNT_NAME)}`;
+        const bookingCodeEl = document.getElementById("bookingCode");
+        const paymentInstructionEl = document.getElementById("paymentInstructionText");
+        const vietqrImgEl = document.getElementById("vietqrImg");
+        const paymentModalEl = document.getElementById("paymentModal");
+
+        if (bookingCodeEl) bookingCodeEl.textContent = bookingCode;
+        if (paymentInstructionEl) {
+          paymentInstructionEl.innerHTML = `Quét mã <b>VietQR MoMo (0937.303.032)</b> bằng App Ngân hàng hoặc MoMo để thanh toán <b>${Math.round(calc.depositRate * 100)}%</b> (${calc.deposit.toLocaleString("vi-VN")}đ) trong vòng <b>${calc.holdHours} giờ</b>:`;
+        }
+        if (vietqrImgEl) vietqrImgEl.src = qrUrl;
+        if (paymentModalEl) {
+          paymentModalEl.style.display = "block";
+          paymentModalEl.scrollIntoView({ behavior: "smooth" });
+        }
+
+        await fetchBookedSlots();
+      }
+    } catch (err) {
+      if (statusMsg) {
+        statusMsg.style.color = "#B91C1C";
+        statusMsg.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại hoặc bấm nút Zalo góc phải!";
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Xác Nhận Giữ Lịch Ngay";
+      }
     }
-  } catch (err) {
-    statusMsg.style.color = "#B91C1C";
-    statusMsg.textContent = "Lỗi kết nối máy chủ. Vui lòng thử lại hoặc bấm nút Zalo góc phải!";
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Xác Nhận Giữ Lịch Ngay";
-  }
-});
+  });
+}
 
 window.openLookupModal = function() {
-  document.getElementById("lookupModal").style.display = "flex";
+  const modal = document.getElementById("lookupModal");
+  if (modal) modal.style.display = "flex";
 };
 window.closeLookupModal = function() {
-  document.getElementById("lookupModal").style.display = "none";
+  const modal = document.getElementById("lookupModal");
+  if (modal) modal.style.display = "none";
 };
 window.searchBooking = async function() {
-  const q = document.getElementById("lookupQuery").value.trim();
+  const qEl = document.getElementById("lookupQuery") || document.getElementById("lookupInput");
   const resBox = document.getElementById("lookupResult");
-  if (!q) return;
+  const q = qEl ? qEl.value.trim() : "";
+  if (!q || !resBox) return;
   resBox.innerHTML = "<p class='sub-text'>Đang tìm kiếm dữ liệu...</p>";
 
   try {
@@ -657,127 +1013,3 @@ window.searchBooking = async function() {
     resBox.innerHTML = "<p style='color:#B91C1C; font-size:0.88rem;'>Lỗi kết nối máy chủ tra cứu.</p>";
   }
 };
-// TỰ ĐỘNG KÉO ẢNH TỪ THƯ MỤC GOOGLE DRIVE & LỌC ẢNH NGANG ĐẸP NHẤT
-(async function syncDriveGalleryToTrucNguyen() {
-  if (!APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
-  try {
-    const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getGallery&_t=${Date.now()}`);
-    const data = await res.json();
-    if (data.status !== "success" || !Array.isArray(data.images) || data.images.length === 0) return;
-
-    // Lọc giữ lại ảnh ngang (rộng >= cao) & độ nét ổn định để lên khung đẹp nhất
-    const checked = await Promise.all(data.images.map(item => new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => resolve(img.naturalWidth >= img.naturalHeight && img.naturalWidth >= 500 ? item : null);
-      img.onerror = () => resolve(null);
-      img.src = item.src;
-    })));
-
-    const goodImages = checked.filter(Boolean);
-    if (goodImages.length === 0) return;
-
-    APP_CONFIG.GALLERY_IMAGES = goodImages;
-
-    // Cập nhật lại slider ảnh trên giao diện
-    const track = document.getElementById("sliderTrack") || document.querySelector(".slider-track");
-    const dotsWrap = document.getElementById("sliderDots") || document.querySelector(".slider-dots");
-    if (track) {
-      track.innerHTML = goodImages.map((item, idx) => `
-        <div class="slide" style="min-width:100%; position:relative;">
-          <img src="${item.src}" alt="${item.caption || 'Không gian Trúc Nguyên'}" style="width:100%; height:360px; object-fit:cover; display:block;" />
-          <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(16,42,67,0.85)); color:#fff; padding:12px 16px; font-size:0.88rem;">
-            ${idx + 1}/${goodImages.length} — ${item.caption || 'Không gian sự kiện & hội nghị Trúc Nguyên'}
-          </div>
-        </div>
-      `).join("");
-    }
-    if (dotsWrap) {
-      dotsWrap.innerHTML = goodImages.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join("");
-    }
-  } catch (err) {}
-})();
-// TỔNG HỢP CẬP NHẬT GIAO DIỆN & THƯ VIỆN ẢNH TỰ ĐỘNG - TRÚC NGUYÊN
-(function finalizeTrucNguyenFrontend() {
-  const exactAddress = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_ADDRESS)
-    ? APP_CONFIG.VENUE_ADDRESS
-    : "59 N1, Phường Trấn Biên, Đồng Nai 76108";
-
-  // 1. Chuẩn hóa địa chỉ, thiết bị máy chiếu & thông điệp tiện ích kế bên
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-  let node;
-  while ((node = walker.nextNode())) {
-    const val = node.nodeValue;
-    if (!val) continue;
-    const updated = val
-      .replace(/Khu D2D,\s*Đường N1,\s*Biên Hòa/gi, exactAddress)
-      .replace(/Đường N1,\s*Phường Thống Nhất[^,\n]*,?\s*Biên Hòa[^,\n]*/gi, exactAddress)
-      .replace(/Màn hình lớn/gi, "Máy chiếu")
-      .replace(/Quán ăn kế bên tiện ích/gi, "Tiện ích ẩm thực sang trọng kế bên")
-      .replace(/xung quanh có quán ăn kế bên tiện ích/gi, "liền kề hệ thống quán ăn & tiện ích thuận tiện, nâng tầm trải nghiệm đón tiếp khách mời");
-    if (updated !== val) {
-      node.nodeValue = updated;
-    }
-  }
-
-  // 2. Bổ sung huy hiệu tiện ích nếu khu vực thẻ đang hiển thị
-  const badgeContainer = document.querySelector(".hero-badges") || document.querySelector(".badges") || document.querySelector(".hero-tags");
-  const amenities = [
-    "Máy chiếu & 4 Micro không dây",
-    "Máy lạnh",
-    "Wi-Fi",
-    "Toilet",
-    "Đậu xe miễn phí",
-    "Tiện ích ẩm thực sang trọng kế bên"
-  ];
-  if (badgeContainer) {
-    amenities.forEach((itemText) => {
-      if (!badgeContainer.textContent.includes(itemText)) {
-        const chip = document.createElement("span");
-        chip.className = "badge amenity-chip";
-        chip.textContent = itemText;
-        badgeContainer.appendChild(chip);
-      }
-    });
-  }
-
-  // 3. Kéo ảnh từ thư mục Google Drive qua Apps Script & chỉ giữ ảnh ngang đẹp nhất
-  async function loadDrivePhotos() {
-    if (typeof APP_CONFIG === "undefined" || !APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
-    try {
-      const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getGallery&_t=${Date.now()}`);
-      const data = await res.json();
-      if (data.status !== "success" || !Array.isArray(data.images) || data.images.length === 0) return;
-
-      const checked = await Promise.all(data.images.map((item) => new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img.naturalWidth >= img.naturalHeight && img.naturalWidth >= 500 ? item : null);
-        img.onerror = () => resolve(null);
-        img.src = item.src;
-      })));
-
-      const validImages = checked.filter(Boolean);
-      if (!validImages.length) return;
-
-      APP_CONFIG.GALLERY_IMAGES = validImages;
-      const track = document.getElementById("sliderTrack") || document.querySelector(".slider-track");
-      const dots = document.getElementById("sliderDots") || document.querySelector(".slider-dots");
-
-      if (track) {
-        track.innerHTML = validImages.map((item, idx) => `
-          <div class="slide" style="min-width:100%; position:relative;">
-            <img src="${item.src}" alt="${item.caption || 'Không gian Trúc Nguyên'}" style="width:100%; height:360px; object-fit:cover; display:block;" />
-            <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(16,42,67,0.85)); color:#fff; padding:12px 16px; font-size:0.88rem;">
-              ${idx + 1}/${validImages.length} — ${item.caption || 'Không gian sự kiện & hội nghị Trúc Nguyên'}
-            </div>
-          </div>
-        `).join("");
-      }
-
-      if (dots) {
-        dots.innerHTML = validImages.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join("");
-      }
-    } catch (e) {}
-  }
-
-  loadDrivePhotos();
-})();
