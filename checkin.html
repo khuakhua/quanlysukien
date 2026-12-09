@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Check-in Sự Kiện - Trúc Nguyên</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .checkin-container { max-width: 540px; margin: 36px auto; padding: 0 16px; }
+    .event-banner {
+      background: linear-gradient(135deg, #0b2239, #163a5f); color: #fff;
+      padding: 24px; border-radius: 14px 14px 0 0; text-align: center; border-bottom: 3px solid #c9a227;
+    }
+    .event-banner h1 { font-size: 1.4rem; margin: 8px 0; }
+    .checkin-card { background: #fff; padding: 24px; border-radius: 0 0 14px 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
+    .ticket-box {
+      margin-top: 20px; padding: 20px; background: #f8fafc; border: 2px dashed #0b2239;
+      border-radius: 12px; text-align: center; display: none;
+    }
+    .ticket-box img { width: 190px; height: 190px; margin: 12px auto; display: block; }
+    .badge-checked { background: #dcfce7; color: #15803d; padding: 6px 14px; border-radius: 20px; font-weight: 700; display: inline-block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="checkin-container">
+    <div class="event-banner">
+      <span class="brand-tag">TRÚC NGUYÊN EVENT CHECK-IN</span>
+      <h1 id="eventTitle">Đang tải thông tin sự kiện...</h1>
+      <p id="eventMeta" style="font-size:0.9rem; color:#cbd5e1;"></p>
+    </div>
+
+    <div class="checkin-card">
+      <form id="checkinForm">
+        <div class="form-group">
+          <label for="guestName">Họ và tên khách tham dự *</label>
+          <input type="text" id="guestName" required placeholder="Nhập họ tên của bạn..." />
+        </div>
+        <div class="form-group">
+          <label for="guestPhone">Số điện thoại / Zalo *</label>
+          <input type="tel" id="guestPhone" required placeholder="0909xxxxxx" />
+        </div>
+        <div class="form-group">
+          <label for="guestCompany">Đơn vị / Công ty (Không bắt buộc)</label>
+          <input type="text" id="guestCompany" placeholder="Tên doanh nghiệp..." />
+        </div>
+        <button type="submit" id="btnCheckin" class="btn-submit">Xác Nhận Tham Dự & Nhận Mã QR</button>
+      </form>
+
+      <div id="ticketBox" class="ticket-box">
+        <h3 style="color:#0b2239;">THẺ THAM DỰ ĐIỆN TỬ</h3>
+        <p id="ticketGuestName" style="font-weight:700; font-size:1.1rem; margin-top:4px;"></p>
+        <img id="guestQrImg" src="" alt="QR Check-in" />
+        <span class="badge-checked">✅ ĐÃ CHECK-IN THÀNH CÔNG</span>
+        <p style="font-size:0.82rem; color:#64748b; margin-top:10px;">Vui lòng xuất trình màn hình này tại quầy lễ tân khi vào hội trường.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const bookingCode = params.get("code") || "";
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (!bookingCode) {
+        document.getElementById("eventTitle").textContent = "Mã sự kiện không hợp lệ";
+        document.getElementById("checkinForm").style.display = "none";
+        return;
+      }
+      try {
+        const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getEventInfo&code=${encodeURIComponent(bookingCode)}`);
+        const json = await res.json();
+        if (json.status === "success") {
+          document.getElementById("eventTitle").textContent = `Sự kiện: ${json.event.fullName}`;
+          document.getElementById("eventMeta").textContent = `📅 Ngày ${json.event.eventDate} | ⏰ ${json.event.timeSlot}`;
+        } else {
+          document.getElementById("eventTitle").textContent = `Check-in Sự kiện [${bookingCode}]`;
+        }
+      } catch (e) {
+        document.getElementById("eventTitle").textContent = `Check-in Sự kiện [${bookingCode}]`;
+      }
+    });
+
+    document.getElementById("checkinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnCheckin");
+      btn.disabled = true;
+      btn.textContent = "Đang xác thực...";
+
+      const payload = {
+        action: "guestCheckin",
+        bookingCode,
+        guestName: document.getElementById("guestName").value.trim(),
+        guestPhone: document.getElementById("guestPhone").value.trim(),
+        guestCompany: document.getElementById("guestCompany").value.trim()
+      };
+
+      try {
+        const res = await fetch(APP_CONFIG.SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.status === "success") {
+          document.getElementById("checkinForm").style.display = "none";
+          document.getElementById("ticketGuestName").textContent = `${payload.guestName} (${result.guestCode})`;
+          const qrData = encodeURIComponent(`${bookingCode}|${result.guestCode}|${payload.guestName}`);
+          document.getElementById("guestQrImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${qrData}`;
+          document.getElementById("ticketBox").style.display = "block";
+        }
+      } catch (err) {
+        alert("Lỗi kết nối, vui lòng thử lại!");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Xác Nhận Tham Dự & Nhận Mã QR";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Trị Điều Hành - Trúc Nguyên Event</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-wrap { max-width: 960px; margin: 30px auto; padding: 0 16px; }
+    .pin-box { max-width: 380px; margin: 80px auto; text-align: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: #fff; padding: 18px; border-radius: 12px; border-left: 4px solid #c9a227; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .kpi-card span { font-size: 0.85rem; color: #64748b; }
+    .kpi-card strong { display: block; font-size: 1.5rem; color: #0b2239; margin-top: 4px; }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="loginBox" class="card pin-box">
+    <h2>🔒 Khu Vực Quản Trị Trúc Nguyên</h2>
+    <p class="sub-text" style="margin-bottom:14px;">Nhập mã PIN điều hành để xem lịch & doanh thu</p>
+    <div class="form-group">
+      <input type="password" id="pinInput" placeholder="Nhập mã PIN..." />
+    </div>
+    <button onclick="checkPin()" class="btn-submit">Đăng Nhập</button>
+    <p style="margin-top:12px;"><a href="index.html">← Quay lại trang đặt lịch</a></p>
+  </div>
+
+  <div id="dashboardBox" class="admin-wrap" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h2>📊 Bảng Điều Hành Sự Kiện Trúc Nguyên</h2>
+      <a href="index.html" class="btn-submit" style="width:auto; padding:8px 16px; text-decoration:none;">← Trang chủ</a>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><span>Lịch đang giữ chỗ (Chờ cọc)</span><strong id="kpiHold">0</strong></div>
+      <div class="kpi-card"><span>Lịch đã chốt cọc</span><strong id="kpiBooked" style="color:#15803d;">0</strong></div>
+      <div class="kpi-card"><span>Tổng lịch hoạt động</span><strong id="kpiTotal">0</strong></div>
+    </div>
+
+    <div class="card">
+      <h2>Danh sách lịch đã đặt trên hệ thống</h2>
+      <div class="table-responsive">
+        <table class="price-table">
+          <thead>
+            <tr>
+              <th>Ngày tổ chức</th>
+              <th>Khung giờ</th>
+              <th>Trạng thái</th>
+              <th>Ghi chú quản lý</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function checkPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === APP_CONFIG.ADMIN_PIN) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("dashboardBox").style.display = "block";
+        loadAdminData();
+      } else {
+        alert("Sai mã PIN quản trị!");
+      }
+    }
+
+    async function loadAdminData() {
+      try {
+        const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getBookedSlots&_t=${Date.now()}`);
+        const json = await res.json();
+        const list = json.booked || [];
+
+        const holdCount = list.filter(x => x.status === "Chờ cọc").length;
+        const bookedCount = list.filter(x => x.status === "Đã cọc").length;
+
+        document.getElementById("kpiHold").textContent = holdCount + " đơn";
+        document.getElementById("kpiBooked").textContent = bookedCount + " đơn";
+        document.getElementById("kpiTotal").textContent = list.length + " đơn";
+
+        const tbody = document.getElementById("adminTableBody");
+        tbody.innerHTML = list.map(item => `
+          <tr>
+            <td><strong>${escapeHTML(item.date.split("-").reverse().join("/"))}</strong></td>
+            <td>${escapeHTML(item.slot)}</td>
+            <td><span class="slot-cell ${item.status === 'Đã cọc' ? 'slot-booked' : 'slot-hold'}">${escapeHTML(item.status)}</span></td>
+            <td><span style="font-size:0.82rem; color:#64748b;">Xem chi tiết mã đơn trên Google Sheets</span></td>
+          </tr>
+        `).join("") || `<tr><td colspan="4" style="text-align:center;">Chưa có lịch đặt nào.</td></tr>`;
+      } catch (e) {
+        alert("Không tải được dữ liệu từ Google Sheets. Kiểm tra lại SCRIPT_URL trong config.js!");
+      }
+    }
+  </script>
+</body>
+</html>
