@@ -1333,3 +1333,129 @@ window.searchBooking = async function() {
     resBox.innerHTML = "<p style='color:#B91C1C; font-size:0.88rem;'>Lỗi kết nối máy chủ tra cứu.</p>";
   }
 };
+// ĐỒNG BỘ LẠI DANH SÁCH GÓI & CHECKLIST TIỆN ÍCH MIỄN PHÍ CHUẨN 5 KHUNG KHÁCH
+(function syncPackagesAndChecklistClean() {
+  const PACKAGES_5_TIERS = [
+    {
+      badge: "NHÓM ÍT KHÁCH (5–15)",
+      title: "Gói Nhóm Gọn",
+      range: "5 – 15 khách",
+      price: "3.200.000đ",
+      unit: "/ buổi sáng (09:00–12:00)",
+      guests: 12,
+      layout: "Chữ U (U-Shape)",
+      checks: [
+        "Máy chiếu & 4 micro không dây",
+        "Máy lạnh & Wi-Fi tốc độ cao",
+        "Toilet & dọn dẹp vệ sinh theo ca",
+        "Đậu xe miễn phí & ẩm thực sang trọng kế bên"
+      ]
+    },
+    {
+      badge: "QUY MÔ NHỎ (16–30)",
+      title: "Gói Họp & Đào Tạo Nhỏ",
+      range: "16 – 30 khách",
+      price: "2.500.000đ",
+      unit: "/ buổi sáng (09:00–12:00)",
+      guests: 22,
+      layout: "Chữ U (U-Shape)",
+      checks: [
+        "Máy chiếu & 4 micro không dây",
+        "Máy lạnh & Wi-Fi tốc độ cao",
+        "Toilet & dọn dẹp vệ sinh theo ca",
+        "Đậu xe miễn phí & ẩm thực sang trọng kế bên"
+      ]
+    },
+    {
+      badge: "PHỔ BIẾN (31–50)",
+      title: "Gói Doanh Nghiệp Vừa",
+      range: "31 – 50 khách",
+      price: "3.200.000đ",
+      unit: "/ buổi sáng (09:00–12:00)",
+      guests: 40,
+      layout: "Lớp học (Classroom)",
+      checks: [
+        "Máy chiếu & 4 micro không dây",
+        "Máy lạnh & Wi-Fi tốc độ cao",
+        "Toilet & dọn dẹp vệ sinh theo ca",
+        "Đậu xe miễn phí & ẩm thực sang trọng kế bên"
+      ]
+    },
+    {
+      badge: "QUY MÔ ĐÔNG (51–75)",
+      title: "Gói Hội Thảo & Sự Kiện",
+      range: "51 – 75 khách",
+      price: "4.200.000đ",
+      unit: "/ buổi sáng (09:00–12:00)",
+      guests: 60,
+      layout: "Bàn tròn / Tiệc",
+      checks: [
+        "Máy chiếu & 4 micro không dây",
+        "Máy lạnh & Wi-Fi tốc độ cao",
+        "Toilet & dọn dẹp vệ sinh theo ca",
+        "Đậu xe miễn phí & ẩm thực sang trọng kế bên"
+      ]
+    },
+    {
+      badge: "HỘI TRƯỜNG LỚN (76–100)",
+      title: "Gói Sự Kiện Toàn Đoàn",
+      range: "76 – 100 khách",
+      price: "5.200.000đ",
+      unit: "/ buổi sáng (09:00–12:00)",
+      guests: 85,
+      layout: "Rạp hát (Theater)",
+      checks: [
+        "Máy chiếu & 4 micro không dây",
+        "Máy lạnh & Wi-Fi tốc độ cao",
+        "Toilet & dọn dẹp vệ sinh theo ca",
+        "Đậu xe miễn phí & ẩm thực sang trọng kế bên"
+      ]
+    }
+  ];
+
+  function rebuildPackagesSection() {
+    const heading = Array.from(document.querySelectorAll("h1, h2, h3, h4, div")).find(
+      el => /Các Gói Không Gian Hội Nghị/i.test(el.textContent || "") && (el.textContent || "").trim().length < 90
+    );
+    const container =
+      (heading && (heading.closest("section, .packages-section, .pricing-section, div") || heading.parentElement)) ||
+      document.querySelector(".packages-grid, .pricing-grid");
+    if (!container) return;
+
+    const existingGrid =
+      container.querySelector(".packages-grid, .pricing-grid, .tn-clean-packages-grid") || container;
+
+    const cardsHtml = PACKAGES_5_TIERS.map(pkg => `
+      <div style="background:#FFFDFB; border:1px solid #EAD8D2; border-radius:16px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; box-shadow:0 6px 18px rgba(46,23,34,0.05);">
+        <div>
+          <div style="font-size:0.72rem; font-weight:800; color:#B88746; letter-spacing:0.4px; margin-bottom:4px;">${pkg.badge}</div>
+          <div style="font-size:1.05rem; font-weight:800; color:#2E1722;">${pkg.title}</div>
+          <div style="font-size:0.84rem; color:#6B555E; margin-top:2px;">Quy mô: <b>${pkg.range}</b></div>
+          <div style="margin:10px 0; padding-bottom:10px; border-bottom:1px dashed #EAD8D2;">
+            <span style="font-size:1.25rem; font-weight:800; color:#2E1722;">${pkg.price}</span>
+            <span style="font-size:0.78rem; color:#6B555E;"> ${pkg.unit}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:0.82rem; color:#24151C;">
+            ${pkg.checks.map(c => `<div>✓ ${c}</div>`).join("")}
+          </div>
+        </div>
+        <button type="button" onclick="window.selectPackage(${pkg.guests}, '${pkg.layout}')"
+          style="width:100%; min-height:40px; padding:9px 12px; border-radius:10px; border:none; background:#2E1722; color:#FFF8F3; font-weight:700; font-size:0.85rem; cursor:pointer; touch-action:manipulation;">
+          Chọn Gói Này
+        </button>
+      </div>
+    `).join("");
+
+    existingGrid.className = "tn-clean-packages-grid";
+    existingGrid.style.cssText =
+      "display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-top:12px;";
+    existingGrid.innerHTML = cardsHtml;
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { rebuildPackagesSection(); setTimeout(rebuildPackagesSection, 600); });
+  } else {
+    rebuildPackagesSection();
+    setTimeout(rebuildPackagesSection, 600);
+  }
+})();
