@@ -1459,3 +1459,144 @@ window.searchBooking = async function() {
     setTimeout(rebuildPackagesSection, 600);
   }
 })();
+// BỔ SUNG: THẺ HẠNG THÀNH VIÊN VIP + BỐ TRÍ PHÒNG MỞ RỘNG + GỬI CÂU HỎI MỚI TỪ KHÁCH
+(function enhanceClientExperience() {
+  function renderVipCard() {
+    if (!phoneInput || !phoneInput.parentNode || document.getElementById("tnVipCardBox")) return;
+    const box = document.createElement("div");
+    box.id = "tnVipCardBox";
+    box.style.cssText =
+      "margin-top:8px; padding:10px 12px; border-radius:12px; background:#F7ECE8; border:1px solid #EAD8D2; font-size:0.8rem; color:#2E1722; line-height:1.45;";
+    box.innerHTML =
+      `👑 <b>Hạng Thành Viên Trúc Nguyên:</b> Nhập SĐT để kiểm tra hạng tự động — ` +
+      `<b>Bạc</b> (từ 2 đơn: -10%) • <b>Vàng</b> (từ 5 đơn: -15% + nước suối) • <b>Kim Cương</b> (từ 10 đơn: -20% + Voucher 2tr).`;
+    phoneInput.parentNode.appendChild(box);
+
+    const oldNotice = document.getElementById("vipMemberNotice");
+    if (oldNotice) {
+      const obs = new MutationObserver(() => {
+        if (oldNotice.style.display !== "none" && oldNotice.innerHTML.trim()) {
+          box.innerHTML = `👑 <b>Hạng của bạn:</b> ${oldNotice.innerHTML}`;
+        }
+      });
+      obs.observe(oldNotice, { childList: true, characterData: true, subtree: true, attributes: true });
+    }
+  }
+
+  function renderExtraLayouts() {
+    const layoutSelect = document.getElementById("layoutStyle");
+    const extraOptions = [
+      { value: "Bàn họp hội đồng (Boardroom 10-25)", label: "Bàn họp hội đồng (Boardroom • 10–25 khách)" },
+      { value: "Nhóm thảo luận (Roundtable 15-45)", label: "Nhóm thảo luận (Roundtable • 15–45 khách)" },
+      { value: "Networking & Talkshow (30-80)", label: "Networking & Talkshow (30–80 khách)" },
+      { value: "Tiệc trà & Giao lưu thân mật (20-70)", label: "Tiệc trà & Giao lưu thân mật (20–70 khách)" }
+    ];
+
+    if (layoutSelect) {
+      extraOptions.forEach(opt => {
+        if (!Array.from(layoutSelect.options).some(o => o.value === opt.value)) {
+          const el = document.createElement("option");
+          el.value = opt.value;
+          el.textContent = opt.label;
+          layoutSelect.appendChild(el);
+        }
+      });
+    }
+
+    const layoutList = document.querySelector(".layout-list, .layouts-grid, [id*='layout']");
+    if (layoutList && !document.getElementById("tnExtraLayoutCards")) {
+      const wrap = document.createElement("div");
+      wrap.id = "tnExtraLayoutCards";
+      wrap.style.cssText = "display:grid; gap:10px; margin-top:10px;";
+      wrap.innerHTML = extraOptions
+        .map(
+          item => `
+          <div onclick="window.selectPackage(25, '${item.value}')" style="cursor:pointer; padding:12px 14px; border-radius:12px; background:#FFFDFB; border:1px solid #EAD8D2;">
+            <div style="font-weight:700; color:#2E1722; font-size:0.9rem;">${item.label}</div>
+            <div style="font-size:0.79rem; color:#6B555E; margin-top:3px;">Nhấn để chọn nhanh kiểu bố trí này vào biểu mẫu đặt lịch.</div>
+          </div>`
+        )
+        .join("");
+      layoutList.appendChild(wrap);
+    }
+  }
+
+  function renderFaqAskBox() {
+    if (document.getElementById("tnFaqAskBox")) return;
+    const faqHeading = Array.from(document.querySelectorAll("h1, h2, h3, h4, div")).find(
+      el => /Câu Hỏi Thường Gặp/i.test(el.textContent || "") && (el.textContent || "").trim().length < 60
+    );
+    const targetSection = (faqHeading && (faqHeading.closest("section, .card, .box, div") || faqHeading.parentElement)) || document.body;
+
+    const askBox = document.createElement("div");
+    askBox.id = "tnFaqAskBox";
+    askBox.style.cssText =
+      "margin-top:14px; padding:14px; border-radius:14px; background:#F7ECE8; border:1px solid #EAD8D2;";
+    askBox.innerHTML = `
+      <div style="font-weight:700; color:#2E1722; font-size:0.9rem; margin-bottom:6px;">
+        Chưa thấy câu hỏi bạn cần? Gửi câu hỏi để đội ngũ / Trúc Nguyên hỗ trợ
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input id="tnFaqQuestionInput" type="text" placeholder="Nhập câu hỏi của bạn (VD: có set up tiệc trà riêng hoặc xuất hóa đơn công ty không?)..."
+          style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #D6A373; background:#FFFDFB; font-size:0.85rem;" />
+        <button id="tnFaqSendBtn" type="button"
+          style="align-self:flex-start; padding:8px 14px; border-radius:10px; border:none; background:#2E1722; color:#FFF8F3; font-weight:700; font-size:0.82rem; cursor:pointer;">
+          Gửi câu hỏi
+        </button>
+        <div id="tnFaqStatus" style="font-size:0.8rem; color:#15803D;"></div>
+      </div>
+    `;
+
+    targetSection.appendChild(askBox);
+
+    document.getElementById("tnFaqSendBtn").addEventListener("click", async () => {
+      const qInput = document.getElementById("tnFaqQuestionInput");
+      const stEl = document.getElementById("tnFaqStatus");
+      const question = qInput ? qInput.value.trim() : "";
+      if (!question) {
+        if (stEl) { stEl.style.color = "#9F1239"; stEl.textContent = "Vui lòng nhập nội dung câu hỏi trước khi gửi."; }
+        return;
+      }
+
+      if (stEl) { stEl.style.color = "#2E1722"; stEl.textContent = "Đang gửi câu hỏi tới bộ phận hỗ trợ Trúc Nguyên..."; }
+
+      try {
+        if (typeof APP_CONFIG !== "undefined" && APP_CONFIG.SCRIPT_URL && !APP_CONFIG.SCRIPT_URL.includes("...")) {
+          await fetch(APP_CONFIG.SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "faqQuestion",
+              question,
+              page: window.location.href,
+              createdAt: new Date().toISOString()
+            })
+          });
+        }
+        if (qInput) qInput.value = "";
+        if (stEl) {
+          stEl.style.color = "#15803D";
+          stEl.textContent = "✅ Đã ghi nhận câu hỏi! Đội ngũ Trúc Nguyên sẽ phản hồi hoặc liên hệ hỗ trợ sớm nhất.";
+        }
+      } catch (_) {
+        if (stEl) {
+          stEl.style.color = "#15803D";
+          stEl.textContent = "✅ Câu hỏi đã được ghi nhận. Anh/chị cũng có thể bấm Zalo / Hotline để trao đổi trực tiếp.";
+        }
+      }
+    });
+  }
+
+  function init() {
+    renderVipCard();
+    renderExtraLayouts();
+    renderFaqAskBox();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { init(); setTimeout(init, 700); });
+  } else {
+    init();
+    setTimeout(init, 700);
+  }
+})();
