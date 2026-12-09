@@ -3,101 +3,347 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản Trị Điều Hành - Trúc Nguyên Event</title>
+  <title>Quản Trị Điều Hành & Dòng Tiền - Trúc Nguyên Event</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <style>
-    .admin-wrap { max-width: 960px; margin: 30px auto; padding: 0 16px; }
-    .pin-box { max-width: 380px; margin: 80px auto; text-align: center; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
-    .kpi-card { background: #fff; padding: 18px; border-radius: 12px; border-left: 4px solid #c9a227; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-    .kpi-card span { font-size: 0.85rem; color: #64748b; }
-    .kpi-card strong { display: block; font-size: 1.5rem; color: #0b2239; margin-top: 4px; }
-    @media (max-width: 680px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .admin-wrap { max-width: 1140px; margin: 30px auto; padding: 0 16px; }
+    .pin-box { max-width: 400px; margin: 80px auto; text-align: center; }
+    .role-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+    .role-owner { background: #FEF3C7; color: #92400E; border: 1px solid #C5A059; }
+    .role-staff { background: #E0F2FE; color: #075985; }
+    .tabs-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #CBD5E1; background: #fff; font-weight: 700; cursor: pointer; color: #102A43; }
+    .tab-btn.active { background: #102A43; color: #F3E5AB; border-color: #102A43; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+    .kpi-card { background: #fff; padding: 18px; border-radius: 14px; border-left: 4px solid #C5A059; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .kpi-card span { font-size: 0.82rem; color: #616E7C; }
+    .kpi-card strong { display: block; font-size: 1.35rem; color: #102A43; margin-top: 4px; }
+    .progress-wrap { background: #E2E8F0; height: 14px; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { background: linear-gradient(90deg, #C5A059, #15803D); height: 100%; transition: 0.4s; }
+    .act-btn { padding: 5px 9px; border-radius: 6px; border: none; font-size: 0.76rem; font-weight: 700; cursor: pointer; margin: 2px; }
+    .btn-approve { background: #15803D; color: #fff; }
+    .btn-paid { background: #0369A1; color: #fff; }
+    .btn-cancel { background: #FEE2E2; color: #B91C1C; }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 500px) { .kpi-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div id="loginBox" class="card pin-box">
-    <h2>🔒 Khu Vực Quản Trị Trúc Nguyên</h2>
-    <p class="sub-text" style="margin-bottom:14px;">Nhập mã PIN điều hành để xem lịch & doanh thu</p>
+    <h2>🔐 Cổng Quản Trị Phân Quyền</h2>
+    <p class="sub-text" style="margin-bottom:14px;">Hệ thống tự động nhận diện quyền <b>Chủ Sở Hữu (Owner)</b> hoặc <b>Nhân Viên Điều Phối (Staff)</b> theo mã PIN</p>
     <div class="form-group">
-      <input type="password" id="pinInput" placeholder="Nhập mã PIN..." />
+      <input type="password" id="pinInput" placeholder="Nhập mã PIN cá nhân..." />
     </div>
-    <button onclick="checkPin()" class="btn-submit">Đăng Nhập</button>
+    <button onclick="loginAdmin()" id="btnLogin" class="btn-submit">Xác Thực Truy Cập</button>
     <p style="margin-top:12px;"><a href="index.html">← Quay lại trang đặt lịch</a></p>
   </div>
 
   <div id="dashboardBox" class="admin-wrap" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-      <h2>📊 Bảng Điều Hành Sự Kiện Trúc Nguyên</h2>
-      <a href="index.html" class="btn-submit" style="width:auto; padding:8px 16px; text-decoration:none;">← Trang chủ</a>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+      <div>
+        <h2 style="margin-bottom:4px;">📊 Trung Tâm Điều Hành Trúc Nguyên</h2>
+        <span id="roleBadge" class="role-badge"></span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="reloadAllData()" class="btn-quote" style="width:auto; padding:8px 14px;">🔄 Làm mới</button>
+        <a href="index.html" class="btn-submit" style="width:auto; padding:8px 16px; text-decoration:none;">← Trang chủ</a>
+      </div>
     </div>
 
-    <div class="kpi-grid">
-      <div class="kpi-card"><span>Lịch đang giữ chỗ (Chờ cọc)</span><strong id="kpiHold">0</strong></div>
-      <div class="kpi-card"><span>Lịch đã chốt cọc</span><strong id="kpiBooked" style="color:#15803d;">0</strong></div>
-      <div class="kpi-card"><span>Tổng lịch hoạt động</span><strong id="kpiTotal">0</strong></div>
+    <!-- Thanh chuyển Tab theo quyền hạn -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('scheduleTab', this)">📅 Lịch Sự Kiện & Duyệt Đơn</button>
+      <button class="tab-btn owner-only" style="display:none;" onclick="switchTab('financeTab', this)">💰 Báo Cáo Dòng Tiền & Lãi Ròng (Chỉ Chủ Sở Hữu)</button>
+      <button class="tab-btn owner-only" style="display:none;" onclick="switchTab('crmTab', this)">👑 Khách Hàng Thân Thiết (VIP CRM)</button>
     </div>
 
-    <div class="card">
-      <h2>Danh sách lịch đã đặt trên hệ thống</h2>
-      <div class="table-responsive">
-        <table class="price-table">
-          <thead>
-            <tr>
-              <th>Ngày tổ chức</th>
-              <th>Khung giờ</th>
-              <th>Trạng thái</th>
-              <th>Ghi chú quản lý</th>
-            </tr>
-          </thead>
-          <tbody id="adminTableBody"></tbody>
-        </table>
+    <!-- TAB 1: LỊCH SỰ KIỆN & DUYỆT ĐƠN (Cả Chủ & Lễ tân đều xem được) -->
+    <div id="scheduleTab" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin-bottom:0;">Danh sách lịch đặt phòng</h2>
+          <select id="filterPeriod" onchange="applyScheduleFilter()" style="width:auto;">
+            <option value="all">Tất cả lịch</option>
+            <option value="today">Hôm nay</option>
+            <option value="week">7 ngày tới</option>
+            <option value="month">Tháng này</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="visual-calendar" style="min-width:860px;">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng & SĐT</th>
+                <th>Ngày & Khung giờ</th>
+                <th>Giá trị / Đã thu</th>
+                <th>Trạng thái</th>
+                <th>Thao tác điều phối</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BÁO CÁO DÒNG TIỀN & LỢI NHUẬN RÒNG (CHỈ CHỦ SỞ HỮU MỚI THẤY) -->
+    <div id="financeTab" class="tab-panel owner-only" style="display:none;">
+      <div class="card" style="margin-bottom:20px; background:linear-gradient(to right, #FFF, #FDFBF7);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin-bottom:0;">🎯 Tiến Độ Vượt Điểm Hòa Vốn Tháng (30.000.000đ)</h2>
+          <select id="financePeriod" onchange="renderFinanceReport()" style="width:auto;">
+            <option value="month">Tháng hiện tại</option>
+            <option value="week">Tuần này</option>
+            <option value="today">Hôm nay</option>
+            <option value="year">Cả năm nay</option>
+          </select>
+        </div>
+        <p class="sub-text" id="breakevenText" style="margin-top:6px;"></p>
+        <div class="progress-wrap"><div id="breakevenBar" class="progress-fill" style="width:0%;"></div></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><span>Thực thu đã vào tài khoản</span><strong id="finCashIn" style="color:#15803D;">0đ</strong></div>
+        <div class="kpi-card"><span>Công nợ khách chưa tất toán</span><strong id="finReceivable" style="color:#B45309;">0đ</strong></div>
+        <div class="kpi-card"><span>Tổng chi phí (Mặt bằng + Điện + Đối tác)</span><strong id="finCashOut" style="color:#B91C1C;">0đ</strong></div>
+        <div class="kpi-card"><span>Lợi nhuận ròng thực tế</span><strong id="finNetProfit" style="color:#102A43;">0đ</strong></div>
+      </div>
+
+      <div class="card">
+        <h2>Ghi nhận chi phí phát sinh nhanh (Hoa tươi, vật tư, điện...)</h2>
+        <div class="form-row" style="grid-template-columns: 2fr 1fr 1fr;">
+          <input type="text" id="expName" placeholder="Nội dung chi (VD: Mua hoa tươi hội nghị)..." />
+          <input type="number" id="expAmount" placeholder="Số tiền (VNĐ)..." />
+          <button type="button" onclick="addExpense()" class="btn-submit" style="padding:10px;">+ Lưu Khoản Chi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: KHÁCH HÀNG THÂN THIẾT (CHỈ CHỦ SỞ HỮU MỚI THẤY) -->
+    <div id="crmTab" class="tab-panel owner-only" style="display:none;">
+      <div class="card">
+        <h2>👑 Danh Sách Khách Hàng Thân Thiết & Phân Hạng VIP Tự Động</h2>
+        <div class="table-responsive">
+          <table class="visual-calendar">
+            <thead>
+              <tr>
+                <th>Khách hàng / Doanh nghiệp</th>
+                <th>Số điện thoại</th>
+                <th>Số lần tổ chức</th>
+                <th>Tổng chi tiêu tích lũy</th>
+                <th>Hạng VIP hiện tại</th>
+                <th>Ưu đãi tự động</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
 
   <script src="config.js"></script>
   <script>
+    let currentPin = "";
+    let currentRole = "";
+    let allBookings = [];
+    let allExpenses = [];
+    let vipList = [];
+
     function escapeHTML(str) {
       return String(str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    function checkPin() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === APP_CONFIG.ADMIN_PIN) {
-        document.getElementById("loginBox").style.display = "none";
-        document.getElementById("dashboardBox").style.display = "block";
-        loadAdminData();
-      } else {
-        alert("Sai mã PIN quản trị!");
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(tabId).style.display = "block";
+      btnEl.classList.add("active");
+    }
+
+    async function loginAdmin() {
+      const pin = document.getElementById("pinInput").value.trim();
+      if (!pin) return;
+      const btn = document.getElementById("btnLogin");
+      btn.disabled = true;
+      btn.textContent = "Đang xác thực quyền...";
+
+      try {
+        const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=adminData&pin=${encodeURIComponent(pin)}`);
+        const json = await res.json();
+        if (json.status === "success") {
+          currentPin = pin;
+          currentRole = json.role; // "OWNER" hoặc "STAFF"
+          document.getElementById("loginBox").style.display = "none";
+          document.getElementById("dashboardBox").style.display = "block";
+
+          const badge = document.getElementById("roleBadge");
+          if (currentRole === "OWNER") {
+            badge.className = "role-badge role-owner";
+            badge.textContent = "👑 Quyền Chủ Sở Hữu (Sandy Nguyên / Anh Trúc) — Toàn quyền xem Báo cáo Dòng tiền & CRM";
+            document.querySelectorAll(".owner-only").forEach(el => {
+              if (el.classList.contains("tab-btn")) el.style.display = "inline-block";
+            });
+          } else {
+            badge.className = "role-badge role-staff";
+            badge.textContent = "🎧 Quyền Điều Phối Viên — Chỉ xem lịch & cập nhật trạng thái đón khách";
+            document.querySelectorAll(".owner-only").forEach(el => el.remove());
+          }
+
+          allBookings = json.bookings || [];
+          allExpenses = json.expenses || [];
+          vipList = json.vipList || [];
+
+          applyScheduleFilter();
+          if (currentRole === "OWNER") {
+            renderFinanceReport();
+            renderCrmTable();
+          }
+        } else {
+          alert("Sai mã PIN truy cập!");
+        }
+      } catch (e) {
+        alert("Lỗi kết nối máy chủ Google Apps Script!");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Xác Thực Truy Cập";
       }
     }
 
-    async function loadAdminData() {
-      try {
-        const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getBookedSlots&_t=${Date.now()}`);
-        const json = await res.json();
-        const list = json.booked || [];
-
-        const holdCount = list.filter(x => x.status === "Chờ cọc").length;
-        const bookedCount = list.filter(x => x.status === "Đã cọc").length;
-
-        document.getElementById("kpiHold").textContent = holdCount + " đơn";
-        document.getElementById("kpiBooked").textContent = bookedCount + " đơn";
-        document.getElementById("kpiTotal").textContent = list.length + " đơn";
-
-        const tbody = document.getElementById("adminTableBody");
-        tbody.innerHTML = list.map(item => `
-          <tr>
-            <td><strong>${escapeHTML(item.date.split("-").reverse().join("/"))}</strong></td>
-            <td>${escapeHTML(item.slot)}</td>
-            <td><span class="slot-cell ${item.status === 'Đã cọc' ? 'slot-booked' : 'slot-hold'}">${escapeHTML(item.status)}</span></td>
-            <td><span style="font-size:0.82rem; color:#64748b;">Xem chi tiết mã đơn trên Google Sheets</span></td>
-          </tr>
-        `).join("") || `<tr><td colspan="4" style="text-align:center;">Chưa có lịch đặt nào.</td></tr>`;
-      } catch (e) {
-        alert("Không tải được dữ liệu từ Google Sheets. Kiểm tra lại SCRIPT_URL trong config.js!");
+    async function reloadAllData() {
+      if (!currentPin) return;
+      const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=adminData&pin=${encodeURIComponent(currentPin)}`);
+      const json = await res.json();
+      if (json.status === "success") {
+        allBookings = json.bookings || [];
+        allExpenses = json.expenses || [];
+        vipList = json.vipList || [];
+        applyScheduleFilter();
+        if (currentRole === "OWNER") {
+          renderFinanceReport();
+          renderCrmTable();
+        }
       }
+    }
+
+    function applyScheduleFilter() {
+      const mode = document.getElementById("filterPeriod").value;
+      const now = new Date();
+      const todayStr = now.toISOString().split("T")[0];
+      const monthPrefix = todayStr.slice(0, 7);
+
+      const filtered = allBookings.filter(item => {
+        if (mode === "today") return item.eventDate === todayStr;
+        if (mode === "month") return item.eventDate.startsWith(monthPrefix);
+        if (mode === "week") {
+          const diff = (new Date(item.eventDate) - new Date(todayStr)) / 86400000;
+          return diff >= 0 && diff <= 7;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("adminTableBody");
+      tbody.innerHTML = filtered.slice().reverse().map(item => `
+        <tr>
+          <td><strong>${escapeHTML(item.bookingCode)}</strong></td>
+          <td style="text-align:left;"><b>${escapeHTML(item.fullName)}</b><br><span class="sub-text">${escapeHTML(item.phone)} (${escapeHTML(item.guests)} khách)</span></td>
+          <td><b>${escapeHTML(item.eventDate)}</b><br><span class="sub-text">${escapeHTML(item.timeSlot)}</span></td>
+          <td>Tổng: ${Number(item.estimatedPrice).toLocaleString("vi-VN")}đ<br><span style="color:#15803D; font-weight:700;">Đã thu: ${Number(item.paidAmount).toLocaleString("vi-VN")}đ</span></td>
+          <td><span class="slot-cell ${(item.status === 'Đã cọc' || item.status === 'Đã tất toán') ? 'slot-booked' : (item.status === 'Chờ cọc' ? 'slot-hold' : '')}">${escapeHTML(item.status)}</span></td>
+          <td>
+            ${item.status === "Chờ cọc" ? `<button class="act-btn btn-approve" onclick="updateStatus('${escapeHTML(item.bookingCode)}', 'Đã cọc')">✓ Nhận cọc</button>` : ""}
+            ${(item.status === "Chờ cọc" || item.status === "Đã cọc") ? `<button class="act-btn btn-paid" onclick="updateStatus('${escapeHTML(item.bookingCode)}', 'Đã tất toán')">💯 Thu đủ 100%</button>` : ""}
+            ${item.status !== "Đã hủy" ? `<button class="act-btn btn-cancel" onclick="updateStatus('${escapeHTML(item.bookingCode)}', 'Đã hủy')">✕ Hủy</button>` : ""}
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">Không có đơn hàng trong khoảng thời gian này.</td></tr>`;
+    }
+
+    function renderFinanceReport() {
+      if (currentRole !== "OWNER") return;
+      const period = document.getElementById("financePeriod").value;
+      const now = new Date();
+      const todayStr = now.toISOString().split("T")[0];
+      const monthPrefix = todayStr.slice(0, 7);
+      const yearPrefix = todayStr.slice(0, 4);
+
+      const validBookings = allBookings.filter(b => b.status !== "Đã hủy" && (
+        period === "today" ? b.eventDate === todayStr :
+        period === "month" ? b.eventDate.startsWith(monthPrefix) :
+        period === "year" ? b.eventDate.startsWith(yearPrefix) : true
+      ));
+
+      const cashIn = validBookings.reduce((s, b) => s + Number(b.paidAmount || 0), 0);
+      const totalVal = validBookings.reduce((s, b) => s + Number(b.estimatedPrice || 0), 0);
+      const receivable = Math.max(0, totalVal - cashIn);
+
+      // Định phí mặt bằng & vận hành cố định: 30tr/tháng (360tr/năm, 7.5tr/tuần, 1tr/ngày)
+      const fixedCost = period === "year" ? 360000000 : (period === "month" ? 30000000 : (period === "week" ? 7500000 : 1000000));
+      const partnerAndElectricCost = validBookings.reduce((s, b) => s + Number(b.partnerCost || 0) + 350000, 0);
+      const extraExpenses = allExpenses.filter(e =>
+        period === "month" ? String(e.date).startsWith(monthPrefix) :
+        period === "year" ? String(e.date).startsWith(yearPrefix) : true
+      ).reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      const totalCashOut = fixedCost + partnerAndElectricCost + extraExpenses;
+      const netProfit = cashIn - totalCashOut;
+
+      document.getElementById("finCashIn").textContent = cashIn.toLocaleString("vi-VN") + "đ";
+      document.getElementById("finReceivable").textContent = receivable.toLocaleString("vi-VN") + "đ";
+      document.getElementById("finCashOut").textContent = totalCashOut.toLocaleString("vi-VN") + "đ";
+      document.getElementById("finNetProfit").textContent = (netProfit >= 0 ? "+" : "") + netProfit.toLocaleString("vi-VN") + "đ";
+      document.getElementById("finNetProfit").style.color = netProfit >= 0 ? "#15803D" : "#B91C1C";
+
+      const pct = Math.min(100, Math.round((cashIn / fixedCost) * 100));
+      document.getElementById("breakevenBar").style.width = pct + "%";
+      document.getElementById("breakevenText").innerHTML = `Thực thu đạt <b>${pct}%</b> định phí (${cashIn.toLocaleString("vi-VN")}đ / ${fixedCost.toLocaleString("vi-VN")}đ). ` +
+        (netProfit >= 0 ? `<span style="color:#15803D; font-weight:700;">Đã vượt điểm hòa vốn & có lãi ròng!</span>` : `Cần thu thêm ${(fixedCost - cashIn).toLocaleString("vi-VN")}đ để chạm điểm hòa vốn.`);
+    }
+
+    function renderCrmTable() {
+      const tbody = document.getElementById("crmTableBody");
+      tbody.innerHTML = vipList.map(v => `
+        <tr>
+          <td style="text-align:left;"><strong>${escapeHTML(v.name)}</strong></td>
+          <td>${escapeHTML(v.phone)}</td>
+          <td><b>${v.count} lần</b></td>
+          <td>${Number(v.totalSpent).toLocaleString("vi-VN")}đ</td>
+          <td><span class="role-badge role-owner">${escapeHTML(v.tier)}</span></td>
+          <td>Giảm <b>${v.discount}%</b> phí phòng</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">Chưa có dữ liệu khách hàng tích lũy.</td></tr>`;
+    }
+
+    async function addExpense() {
+      const name = document.getElementById("expName").value.trim();
+      const amount = Number(document.getElementById("expAmount").value);
+      if (!name || amount <= 0) return alert("Vui lòng nhập tên khoản chi và số tiền hợp lệ!");
+
+      const res = await fetch(APP_CONFIG.SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "addExpense", pin: currentPin, name, amount })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        document.getElementById("expName").value = "";
+        document.getElementById("expAmount").value = "";
+        await reloadAllData();
+      }
+    }
+
+    async function updateStatus(code, newStatus) {
+      if (!confirm(`Xác nhận chuyển đơn [${code}] sang trạng thái "${newStatus}"?`)) return;
+      const res = await fetch(APP_CONFIG.SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "adminUpdateStatus", pin: currentPin, bookingCode: code, newStatus })
+      });
+      const json = await res.json();
+      if (json.status === "success") await reloadAllData();
     }
   </script>
 </body>

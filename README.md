@@ -1,15 +1,14 @@
-# Hệ Thống Đặt Phòng Họp & Sự Kiện Trúc Nguyên (Sức chứa 100 khách)
+# Trúc Nguyên Event & Meeting Space — Phiên Bản 6.0 (Enterprise Financial & RBAC)
 
-Website đặt phòng họp, hội thảo, sự kiện tự động 24/7 — *"Chính phục thế giới theo thiết kế của bạn"*.
+Hệ thống đặt phòng họp, hội nghị & sự kiện tự động 24/7 tại Aurum Café Biên Hòa — *"Chính phục thế giới theo thiết kế của bạn"*.
 
-## Tính năng nổi bật
-- **Bảng lịch trống trực quan 7 ngày tới:** Tự động đồng bộ mỗi 30 giây, khóa khung giờ đã đặt để chống trùng lịch.
-- **Tính giá & Thuế VAT tự động:** Tự động tính chi phí theo quy mô (30 / 60 / 100 khách), dịch vụ Teabreak và xuất hóa đơn VAT 8%.
-- **Thanh toán cọc VietQR tự động:** Sinh mã QR kèm đúng số tiền cọc 30% và mã đơn hàng.
-- **Cổng Check-in QR Code (`checkin.html`):** Cấp thẻ tham dự điện tử cho khách mời sự kiện.
-- **Khu vực Quản trị (`admin.html`):** Đăng nhập bằng mã PIN để theo dõi nhanh tiến độ đặt phòng.
-
-## Hướng dẫn cấu hình nhanh
-1. Mở tệp `config.js` và dán link `SCRIPT_URL` đầy đủ (kết thúc bằng `/exec`) từ Google Apps Script vào.
-2. Cập nhật số tài khoản ngân hàng nhận cọc (`BANK_ID`, `ACCOUNT_NO`, `ACCOUNT_NAME`) và `HOTLINE`.
-3. Vào **Settings -> Pages -> Branch: main -> Save** trên GitHub để xuất bản Website.
+## Tính năng nổi bật Phiên bản 6.0
+1. **Chính sách thanh toán chống thiệt hại theo ngày đặt:**
+   - Đặt gấp (`≤ 3 ngày`): Thanh toán **100%** (tự động hủy sau **2 giờ** nếu chưa chuyển).
+   - Đặt cận ngày (`4 – 7 ngày`): Đặt cọc **50%** (tự động hủy sau **6 giờ**).
+   - Đặt sớm (`> 7 ngày`): Đặt cọc **30%** (tự động hủy sau **24 giờ**).
+2. **Phân quyền bảo mật hai cấp (`admin.html`):**
+   - **Mã PIN Chủ sở hữu (`251184`):** Xem toàn bộ Báo cáo Dòng tiền (Ngày/Tuần/Tháng/Năm), Tiến độ vượt điểm hòa vốn 30.000.000đ/tháng, Lợi nhuận ròng thực tế, Chi phí phát sinh và Danh sách Khách hàng Thân thiết VIP.
+   - **Mã PIN Nhân viên điều phối (`112233`):** Chỉ xem lịch đặt phòng và cập nhật trạng thái đón khách, tuyệt đối không xem được doanh thu và báo cáo tài chính.
+3. **Tự động hóa Khép kín & Bán chéo Du lịch Trúc Nguyên:**
+   - Đặt lịch định kỳ 4 tuần/tháng giảm 20%, tự động nhận diện hạng VIP qua SĐT, thu thập nhu cầu Tour/Vé máy bay/Visa ngay tại cổng Check-in QR (`checkin.html`) và nhận cọc qua ví MoMo `0937303032`.

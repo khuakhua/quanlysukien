@@ -3,47 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trúc Nguyên Event & Meeting Space | Đặt Phòng Họp & Sự Kiện 100 Khách</title>
-  <meta name="description" content="Không gian hội nghị, đào tạo, sự kiện chuyên nghiệp sức chứa tối đa 100 khách. Đặt lịch trực tuyến tự động 24/7." />
+  <title>Trúc Nguyên Event & Meeting Space | Không Gian Hội Nghị & Sự Kiện 100 Khách</title>
+  <meta name="description" content="Không gian hội nghị, đào tạo, sự kiện sang trọng sức chứa tối đa 100 khách tại Biên Hòa, Đồng Nai. Đặt lịch trực tuyến tự động 24/7." />
+  <meta property="og:title" content="Trúc Nguyên Event & Meeting Space — Biên Hòa, Đồng Nai" />
+  <meta property="og:description" content="Không gian hội nghị & sự kiện đẳng cấp 100 khách. Xem lịch trống & nhận báo giá tự động 24/7." />
+  <meta property="og:image" content="images/1.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="live-bar">
+  <div class="live-bar no-print">
     <div class="container live-bar-inner">
-      <span><span class="pulse-dot"></span> Hệ thống đồng bộ lịch trực tiếp (Tự động cập nhật mỗi 30 giây)</span>
-      <div>
-        <span id="lastSyncTime">Đang kết nối máy chủ...</span>
-        <a href="admin.html" class="admin-link" title="Khu vực quản lý">⚙️ Quản trị</a>
+      <span><span class="pulse-dot"></span> Hệ thống đồng bộ lịch & tài chính tự động 24/7</span>
+      <div class="top-actions">
+        <span id="lastSyncTime" class="sync-text">Đang kết nối...</span>
+        <button type="button" class="top-btn" onclick="openLookupModal()">🔍 Tra cứu đơn & QR</button>
+        <a href="admin.html" class="top-btn admin-link">🔐 Quản trị & Báo cáo</a>
       </div>
     </div>
   </div>
 
-  <header class="hero">
+  <header class="hero no-print">
     <div class="container">
       <div class="brand-tag">TRÚC NGUYÊN EVENT & MEETING SPACE</div>
-      <h1>Không Gian Phòng Họp & Sự Kiện Chuyên Nghiệp</h1>
+      <h1>Không Gian Hội Nghị & Sự Kiện Đẳng Cấp</h1>
       <p class="slogan">"Chính phục thế giới theo thiết kế của bạn"</p>
       <div class="hero-stats">
-        <span>👥 Sức chứa 10 – 100 khách</span>
-        <span>📽️ LED/Máy chiếu & 4 Micro không dây</span>
-        <span>🧾 Hỗ trợ xuất hóa đơn VAT</span>
-        <span>⚡ Khóa lịch tự động 0 giây</span>
+        <span>👥 Quy mô 10 – 100 khách</span>
+        <span>📽️ Màn hình lớn & 4 Micro không dây</span>
+        <span>🧾 Xuất hóa đơn đỏ VAT</span>
+        <span>📍 Khu D2D, Đường N1, Biên Hòa</span>
+      </div>
+      <div class="hero-cta">
+        <a href="#bookingSection" class="btn-gold">Đặt Lịch & Nhận Báo Giá Ngay</a>
+        <a href="#gallerySection" class="btn-outline-light">Khám Phá Không Gian</a>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- Bảng lịch trống trực quan 7 ngày tới -->
-    <section class="card schedule-board">
+    <section class="founder-banner card no-print">
+      <div class="founder-content">
+        <span class="founder-eyebrow">TRIẾT LÝ HIẾU KHÁCH TỪ FOUNDER SANDY NGUYÊN</span>
+        <blockquote>
+          "Mỗi sự kiện của bạn không chỉ là một buổi họp, mà là dấu ấn thương hiệu. Chúng tôi chăm chút từng tách trà đón khách, từng góc ánh sáng và quy trình vận hành chỉn chu để bạn tỏa sáng trọn vẹn nhất."
+        </blockquote>
+        <div class="hospitality-pills">
+          <span>🌿 Trà thảo mộc & Welcome Drink tinh tế</span>
+          <span>📸 Ánh sáng chuẩn chụp hình & Livestream</span>
+          <span>🚗 Bãi đậu xe ô tô rộng rãi ngay cửa</span>
+          <span>🎁 Tặng Voucher Du lịch Trúc Nguyên 1.000.000đ cho sự kiện</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="pricing-showcase no-print">
+      <div class="section-head">
+        <h2>Các Gói Không Gian Hội Nghị & Sự Kiện</h2>
+        <p class="sub-text">Chiết khấu ngay <b>10%</b> khung giờ tối, <b>15%</b> gói cả ngày và <b>20%</b> cho gói đặt định kỳ 4 buổi/tháng</p>
+      </div>
+      <div class="pkg-grid">
+        <div class="pkg-card">
+          <div class="pkg-tier">EXECUTIVE SALON</div>
+          <div class="pkg-guests">Dưới 30 khách</div>
+          <div class="pkg-price">1.800.000đ <span>/ buổi (4h)</span></div>
+          <ul class="pkg-features">
+            <li>Phù hợp họp chiến lược, ký kết VIP, workshop</li>
+            <li>Miễn phí màn hình trình chiếu & 4 micro</li>
+            <li>Miễn phí Wifi tốc độ cao & bảng Flipchart</li>
+            <li>Khung giờ tối: chỉ <b>1.620.000đ</b></li>
+          </ul>
+          <button type="button" class="btn-pkg" onclick="selectPackage(20, 'Chữ U (U-Shape)')">Chọn Gói Này</button>
+        </div>
+
+        <div class="pkg-card popular">
+          <div class="popular-badge">PHỔ BIẾN NHẤT</div>
+          <div class="pkg-tier">BUSINESS SUMMIT</div>
+          <div class="pkg-guests">30 – 60 khách</div>
+          <div class="pkg-price">3.000.000đ <span>/ buổi (4h)</span></div>
+          <ul class="pkg-features">
+            <li>Lý tưởng đào tạo doanh nghiệp, hội nghị, BNI</li>
+            <li>Tặng kèm 20 chai nước suối tiêu chuẩn</li>
+            <li>Nhân sự kỹ thuật âm thanh ánh sáng trực suốt buổi</li>
+            <li>Tặng Voucher Du lịch Trúc Nguyên trị giá 1.000.000đ</li>
+          </ul>
+          <button type="button" class="btn-pkg btn-pkg-gold" onclick="selectPackage(45, 'Lớp học (Classroom)')">Chọn Gói Phổ Biến</button>
+        </div>
+
+        <div class="pkg-card">
+          <div class="pkg-tier">GRAND GALA & CONFERENCE</div>
+          <div class="pkg-guests">61 – 100 khách</div>
+          <div class="pkg-price">4.800.000đ <span>/ buổi (4h)</span></div>
+          <ul class="pkg-features">
+            <li>Hội thảo quy mô lớn, ra mắt sản phẩm, talkshow</li>
+            <li>Setup sân khấu, bục phát biểu & lễ tân đón khách</li>
+            <li>Tặng kèm 40 chai nước suối & hỗ trợ truyền thông</li>
+            <li>Ưu đãi 5% dịch vụ Visa/Tour MICE cho cả đoàn</li>
+          </ul>
+          <button type="button" class="btn-pkg" onclick="selectPackage(80, 'Rạp hát (Theater)')">Chọn Gói Sự Kiện Lớn</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card schedule-board no-print">
       <div class="board-header">
         <div>
           <h2>📅 Bảng Tình Trạng Phòng Trống 7 Ngày Tới</h2>
-          <p class="sub-text">Bấm trực tiếp vào ô <b>"+ Còn trống"</b> màu xanh để điền nhanh ngày & giờ vào form đặt lịch.</p>
+          <p class="sub-text">Bấm trực tiếp vào ô <b>"+ Còn trống"</b> màu xanh để điền nhanh ngày & khung giờ vào form đặt lịch.</p>
         </div>
         <div class="legend">
           <span class="leg-item"><i class="box-free"></i> Còn trống</span>
           <span class="leg-item"><i class="box-hold"></i> Đang giữ chỗ</span>
-          <span class="leg-item"><i class="box-booked"></i> Đã chốt cọc</span>
+          <span class="leg-item"><i class="box-booked"></i> Đã chốt lịch</span>
         </div>
       </div>
       <div class="table-responsive">
@@ -56,19 +129,32 @@
       </div>
     </section>
 
-    <div class="main-grid">
-      <!-- Cột trái -->
-      <div class="left-column">
-        <section class="card">
-          <h2>1. Tiêu chuẩn bố trí hội trường (Tối đa 100 khách)</h2>
+    <div class="main-grid" id="bookingSection">
+      <div class="left-column no-print">
+        <section class="card" id="gallerySection">
+          <div class="gallery-header">
+            <h2>🖼️ Hình Ảnh Không Gian Thực Tế</h2>
+            <span class="auto-badge">Tự động trình chiếu</span>
+          </div>
+          <div class="slider-wrapper" id="gallerySlider">
+            <div class="slides-track" id="slidesTrack"></div>
+            <button type="button" class="slider-btn prev" onclick="moveSlide(-1)" aria-label="Ảnh trước">❮</button>
+            <button type="button" class="slider-btn next" onclick="moveSlide(1)" aria-label="Ảnh sau">❯</button>
+            <div class="slide-caption" id="slideCaption">Đang tải hình ảnh không gian...</div>
+          </div>
+          <div class="slider-dots" id="sliderDots"></div>
+        </section>
+
+        <section class="card mt-20">
+          <h2>Tiêu chuẩn bố trí hội trường (Tối đa 100 khách)</h2>
           <div class="layout-cards">
             <div class="layout-item" data-layout="Rạp hát (Theater)">
               <strong>🎭 Kiểu Rạp hát (Theater)</strong>
-              <p>Quy mô: <b>60 - 100 khách</b>. Tối ưu cho hội thảo, ra mắt sản phẩm, talkshow.</p>
+              <p>Quy mô: <b>60 - 100 khách</b>. Hội thảo, ra mắt sản phẩm, talkshow.</p>
             </div>
             <div class="layout-item" data-layout="Lớp học (Classroom)">
               <strong>📚 Kiểu Lớp học (Classroom)</strong>
-              <p>Quy mô: <b>40 - 70 khách</b>. Trang bị bàn viết, tối ưu đào tạo, workshop.</p>
+              <p>Quy mô: <b>40 - 70 khách</b>. Trang bị bàn viết, đào tạo, workshop.</p>
             </div>
             <div class="layout-item" data-layout="Chữ U (U-Shape)">
               <strong>🏛️ Kiểu Chữ U (U-Shape)</strong>
@@ -82,69 +168,56 @@
         </section>
 
         <section class="card mt-20">
-          <h2>2. Bảng giá niêm yết & Tiện ích đi kèm</h2>
-          <table class="price-table">
-            <thead>
-              <tr>
-                <th>Gói quy mô</th>
-                <th>Khách tối đa</th>
-                <th>1 Buổi (4h)</th>
-                <th>Cả ngày (8h)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Standard</strong></td>
-                <td>Dưới 30 khách</td>
-                <td>1.500.000đ</td>
-                <td>2.700.000đ</td>
-              </tr>
-              <tr>
-                <td><strong>Business</strong></td>
-                <td>30 - 60 khách</td>
-                <td>2.800.000đ</td>
-                <td>5.000.000đ</td>
-              </tr>
-              <tr>
-                <td><strong>Grand Event</strong></td>
-                <td>61 - 100 khách</td>
-                <td>4.500.000đ</td>
-                <td>8.100.000đ</td>
-              </tr>
-            </tbody>
-          </table>
-          <ul class="included-list">
-            <li>Miễn phí Wifi tốc độ cao, màn hình trình chiếu lớn, hệ thống âm thanh 4 micro.</li>
-            <li>Miễn phí bảng Flipchart, bút viết, nước suối tiêu chuẩn & nhân sự kỹ thuật trực.</li>
-            <li>Chính sách giữ chỗ: Đơn đặt trực tuyến được giữ chỗ trong <b>24 giờ</b> trước khi xác nhận cọc 30%.</li>
-          </ul>
+          <h2>📍 Địa Điểm Tổ Chức & Điều Phối Trực Tiếp</h2>
+          <p style="font-weight:700; color:#102A43; margin-bottom:4px;" id="venueNameText"></p>
+          <p class="sub-text" style="margin-bottom:12px;" id="venueAddressText"></p>
+          <div class="map-frame">
+            <iframe id="venueMapIframe" src="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Bản đồ địa điểm tổ chức"></iframe>
+          </div>
+          <a id="venueMapBtn" href="#" target="_blank" class="btn-map">🗺️ Mở Chỉ Đường Trên Google Maps</a>
+          <div id="contactCardsList" class="contact-cards-list"></div>
         </section>
       </div>
 
-      <!-- Cột phải -->
       <div class="right-column">
-        <section class="card">
-          <h2>3. Đặt Lịch Trực Tuyến Tự Động</h2>
+        <section class="card printable-quote">
+          <div class="print-only-header">
+            <h2>BÁO GIÁ & THỎA THUẬN DỊCH VỤ SỰ KIỆN TRÚC NGUYÊN</h2>
+            <p>CÔNG TY TNHH THƯƠNG MẠI DU LỊCH QUỐC TẾ TRÚC NGUYÊN — Aurum Café Biên Hòa</p>
+            <p>Hotline điều phối: 0911.092.727 | Ms. Nguyên: 0975.831.268 | Mr. Trúc: 0911.972.727</p>
+            <hr style="margin:12px 0;" />
+          </div>
+
+          <h2 class="no-print">Đặt Lịch & Tính Báo Giá Trọn Gói</h2>
           <form id="bookingForm" novalidate>
             <input type="text" id="website_url" style="display:none" tabindex="-1" autocomplete="off" />
 
             <div class="form-row">
               <div class="form-group">
-                <label for="eventDate">Ngày tổ chức *</label>
+                <label for="eventDate">Ngày tổ chức (hoặc ngày bắt đầu) *</label>
                 <input type="date" id="eventDate" required />
               </div>
               <div class="form-group">
-                <label for="timeSlot">Khung giờ *</label>
+                <label for="timeSlot">Khung giờ tổ chức *</label>
                 <select id="timeSlot" required>
-                  <option value="Sáng (08:00 - 12:00)">Buổi Sáng (08:00 - 12:00)</option>
+                  <option value="Sáng sớm BNI (06:45 - 08:30)">Sáng sớm Giao thương / BNI (06:45 - 08:30)</option>
+                  <option value="Sáng (09:00 - 12:00)" selected>Buổi Sáng (09:00 - 12:00)</option>
                   <option value="Chiều (13:30 - 17:30)">Buổi Chiều (13:30 - 17:30)</option>
-                  <option value="Tối (18:00 - 22:00)">Buổi Tối (18:00 - 22:00)</option>
-                  <option value="Cả ngày (08:00 - 17:30)">Cả ngày (08:00 - 17:30)</option>
+                  <option value="Tối (18:30 - 21:30)">Buổi Tối - Ưu đãi 10% (18:30 - 21:30)</option>
+                  <option value="Cả ngày (09:00 - 17:30)">Cả ngày - Ưu đãi 15% (09:00 - 17:30)</option>
                 </select>
               </div>
             </div>
 
-            <div id="availabilityStatus" class="availability-badge">Đang kiểm tra lịch trống...</div>
+            <div class="recurring-box no-print">
+              <label class="checkbox-label">
+                <input type="checkbox" id="isRecurring" />
+                <span>🔁 Đặt định kỳ theo tháng (4 tuần liên tiếp — <b>Chiết khấu ngay 20%</b> phí phòng)</span>
+              </label>
+            </div>
+
+            <div id="availabilityStatus" class="availability-badge no-print">Đang kiểm tra lịch trống...</div>
+            <div id="depositPolicyBanner" class="policy-badge no-print"></div>
 
             <div class="form-group">
               <label for="fullName">Họ tên người đặt / Tên Doanh nghiệp *</label>
@@ -153,7 +226,7 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="phone">Số điện thoại / Zalo *</label>
+                <label for="phone">Số điện thoại / Zalo (Tự động nhận diện VIP) *</label>
                 <input type="tel" id="phone" required placeholder="0909xxxxxx" />
               </div>
               <div class="form-group">
@@ -161,6 +234,8 @@
                 <input type="number" id="guests" min="5" max="100" value="30" required />
               </div>
             </div>
+
+            <div id="vipMemberNotice" class="vip-notice" style="display:none;"></div>
 
             <div class="form-row">
               <div class="form-group">
@@ -173,19 +248,71 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="teabreak">Dịch vụ Teabreak (+50k/khách)</label>
-                <select id="teabreak">
-                  <option value="Không">Không sử dụng</option>
-                  <option value="Có">Có đặt Teabreak</option>
-                </select>
+                <label for="clientEmail">Email nhận báo giá & link Check-in</label>
+                <input type="email" id="clientEmail" placeholder="email@congty.vn" />
               </div>
             </div>
 
-            <div class="vat-toggle">
-              <label class="checkbox-label">
-                <input type="checkbox" id="needVat" />
-                <span>Yêu cầu xuất hóa đơn đỏ VAT (+8%)</span>
+            <div class="addons-box">
+              <div class="addons-title">✨ Thực Đơn Tiệc Trà & Dịch Vụ Đối Tác Liên Kết</div>
+              <label class="addon-row">
+                <input type="checkbox" class="addon-chk" data-name="Nước suối đóng chai (10k/khách)" data-type="per_guest" data-price="10000" data-cost="4000" />
+                <span>💧 Nước suối đóng chai tiêu chuẩn <b>(+10.000đ/khách)</b></span>
               </label>
+              <label class="addon-row">
+                <input type="checkbox" class="addon-chk" data-name="Welcome Drink Aurum Café (25k/khách)" data-type="per_guest" data-price="25000" data-cost="12000" />
+                <span>☕ Welcome Drink: Trà thảo mộc / Cà phê Aurum <b>(+25.000đ/khách)</b></span>
+              </label>
+              <label class="addon-row" id="rowTeabreak">
+                <input type="checkbox" class="addon-chk" id="chkTeabreak" data-name="Tiệc bánh Teabreak Âu-Á (55k/khách)" data-type="per_guest" data-price="55000" data-cost="33000" />
+                <span>🍰 Tiệc trà chiều: 3 loại bánh ngọt, trái cây & trà hoa <b>(+55.000đ/khách)</b></span>
+              </label>
+              <label class="addon-row">
+                <input type="checkbox" class="addon-chk" data-name="Âm thanh giải trí / Acoustic / Karaoke" data-type="fixed" data-price="1200000" data-cost="750000" />
+                <span>🎤 Gói âm thanh giải trí / Acoustic / Karaoke giao lưu <b>(+1.200.000đ)</b></span>
+              </label>
+              <label class="addon-row" id="rowBackdrop">
+                <input type="checkbox" class="addon-chk" id="chkBackdrop" data-name="Thiết kế, in & dựng Backdrop trọn gói" data-type="fixed" data-price="1500000" data-cost="900000" />
+                <span>🖼️ Thiết kế, in ấn & dựng khung Backdrop tại hội trường <b>(+1.500.000đ)</b></span>
+              </label>
+              <label class="addon-row">
+                <input type="checkbox" class="addon-chk" data-name="Quay phim & Chụp ảnh sự kiện" data-type="fixed" data-price="1800000" data-cost="1200000" />
+                <span>📸 Ekip chụp ảnh & quay highlight sự kiện chuyên nghiệp <b>(+1.800.000đ)</b></span>
+              </label>
+              <div id="urgentWarning" style="display:none; font-size:0.8rem; color:#B45309; margin-top:4px;"></div>
+            </div>
+
+            <div class="ecosystem-box">
+              <div class="addons-title">✈️ Đặc Quyền Hệ Sinh Thái Du Lịch Quốc Tế Trúc Nguyên</div>
+              <label class="addon-row">
+                <input type="checkbox" class="eco-chk" value="Tặng Voucher Du lịch Trúc Nguyên 1.000.000đ làm quà bốc thăm sự kiện" checked />
+                <span>🎁 <b>Miễn phí:</b> Tài trợ Voucher Du lịch 1.000.000đ làm quà bốc thăm cho khách mời</span>
+              </label>
+              <label class="addon-row">
+                <input type="checkbox" class="eco-chk" value="Tư vấn Vé máy bay & Xe đưa đón sân bay cho diễn giả/khách VIP" />
+                <span>✈️ Đặt Vé máy bay & Xe đưa đón sân bay cho diễn giả / khách VIP (Giá đại lý cấp 1)</span>
+              </label>
+              <label class="addon-row">
+                <input type="checkbox" class="eco-chk" value="Tư vấn Visa Quốc tế (Đài Loan, Nhật, Hàn, Mỹ, Úc, Âu) & Tour MICE" />
+                <span>🛂 Tư vấn Visa Quốc tế & Tour MICE doanh nghiệp (Giảm 5% phí dịch vụ)</span>
+              </label>
+            </div>
+
+            <div class="form-row no-print">
+              <div class="form-group">
+                <label for="promoCode">Mã ưu đãi / Mã đối tác (Nếu có)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="promoCode" placeholder="VD: BNI2026" style="text-transform:uppercase;" />
+                  <button type="button" onclick="applyPromoCode()" class="btn-quote" style="width:auto; padding:0 14px;">Áp dụng</button>
+                </div>
+                <span id="promoMsg" style="font-size:0.78rem; display:block; margin-top:4px;"></span>
+              </div>
+              <div class="form-group" style="display:flex; align-items:center; padding-top:22px;">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="needVat" />
+                  <span>Xuất hóa đơn đỏ VAT (+8%)</span>
+                </label>
+              </div>
             </div>
 
             <div id="vatFields" class="vat-box" style="display:none;">
@@ -206,48 +333,109 @@
             </div>
 
             <div class="form-group">
-              <label for="notes">Ghi chú yêu cầu thêm (Backdrop, Standee, âm thanh...)</label>
-              <textarea id="notes" rows="2" placeholder="Nhập yêu cầu đặc biệt nếu có..."></textarea>
+              <label for="notes">Ghi chú yêu cầu thêm</label>
+              <textarea id="notes" rows="2" placeholder="Nhập yêu cầu đặc biệt về bàn ghế, đón tiếp..."></textarea>
             </div>
 
             <div class="summary-box">
               <div class="summary-line">
-                <span>Phí thuê phòng & dịch vụ:</span>
-                <span id="subTotalPrice">2.800.000 VNĐ</span>
+                <span>Phí thuê không gian <small id="sessionCountLabel">(1 buổi)</small>:</span>
+                <span id="roomBasePrice">3.000.000 VNĐ</span>
+              </div>
+              <div class="summary-line" id="discountRow" style="display:none; color:#15803D;">
+                <span id="discountLabel">Ưu đãi VIP / Mã giảm giá:</span>
+                <span id="discountAmount">-0 VNĐ</span>
+              </div>
+              <div class="summary-line">
+                <span>Dịch vụ tiệc & đối tác kèm theo:</span>
+                <span id="addonsTotalPrice">0 VNĐ</span>
               </div>
               <div class="summary-line" id="vatRow" style="display:none;">
                 <span>Thuế GTGT (VAT 8%):</span>
-                <span id="vatAmount">224.000 VNĐ</span>
+                <span id="vatAmount">240.000 VNĐ</span>
               </div>
               <div class="summary-line total-line">
-                <span>Tổng thanh toán dự kiến:</span>
-                <strong id="estimatedPrice">2.800.000 VNĐ</strong>
+                <span>Tổng thanh toán trọn gói:</span>
+                <strong id="estimatedPrice">3.000.000 VNĐ</strong>
               </div>
               <div class="summary-line deposit-line">
-                <span>Đặt cọc giữ lịch (30%):</span>
-                <span id="depositAmount">840.000 VNĐ</span>
+                <span id="depositPercentLabel">Cần thanh toán giữ lịch (30%):</span>
+                <span id="depositAmount">900.000 VNĐ</span>
               </div>
             </div>
 
-            <button type="submit" id="submitBtn" class="btn-submit">Xác Nhận Giữ Lịch Ngay</button>
-            <div id="statusMsg" class="status-msg"></div>
+            <div class="print-terms">
+              <p><strong>Điều khoản dịch vụ:</strong> Hỗ trợ 30 phút setup miễn phí trước giờ diễn ra. Phụ thu quá giờ: 300.000đ/giờ. Không mang đồ ăn/thức uống bên ngoài vào hội trường.</p>
+            </div>
+
+            <div class="form-actions no-print">
+              <button type="submit" id="submitBtn" class="btn-submit">Xác Nhận Giữ Lịch Ngay</button>
+              <button type="button" class="btn-quote" onclick="window.print()" title="In hoặc lưu thành file PDF để trình sếp duyệt">📄 Xuất Báo Giá PDF</button>
+            </div>
+            <div id="statusMsg" class="status-msg no-print"></div>
           </form>
 
-          <div id="paymentModal" class="payment-box" style="display:none;">
+          <div id="paymentModal" class="payment-box no-print" style="display:none;">
             <h3>🎉 Đã giữ lịch thành công!</h3>
             <p>Mã đặt phòng: <strong id="bookingCode"></strong></p>
-            <p>Quét mã VietQR dưới đây để thanh toán cọc <b>30%</b> và khóa lịch chính thức:</p>
-            <img id="vietqrImg" src="" alt="Mã QR Đặt Cọc" />
-            <p class="qr-note">Hệ thống tự động điền đúng số tiền cọc & nội dung chuyển khoản.</p>
+            <p id="paymentInstructionText">Quét mã <b>VietQR MoMo (0937.303.032)</b> bằng App Ngân hàng hoặc MoMo để thanh toán:</p>
+            <img id="vietqrImg" src="" alt="Mã QR Thanh Toán" />
+            <p class="qr-note">Hệ thống tự động điền đúng số tiền & nội dung chuyển khoản.</p>
           </div>
         </section>
       </div>
     </div>
+
+    <section class="card faq-section no-print">
+      <h2>Câu Hỏi Thường Gặp (FAQ)</h2>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <strong>1. Chính sách thanh toán đặt gấp và đặt trước như thế nào?</strong>
+          <p>Đặt trước <b>&gt; 7 ngày</b>: cọc 30% (giữ chỗ 24h). Đặt trước <b>4–7 ngày</b>: cọc 50% (giữ chỗ 6h). Đặt gấp <b>≤ 3 ngày</b>: thanh toán 100% (giữ chỗ 2h) để đảm bảo công tác chuẩn bị.</p>
+        </div>
+        <div class="faq-item">
+          <strong>2. Quyền lợi Khách hàng Thân thiết (VIP) của Trúc Nguyên?</strong>
+          <p>Hệ thống tự động tích lũy theo SĐT: <b>Hạng Bạc</b> (từ 2 lần đặt: giảm 10%), <b>Hạng Vàng</b> (từ 5 lần: giảm 15% + tặng nước suối), <b>Hạng Kim Cương</b> (từ 10 lần: giảm 20% + Voucher Du lịch 2 triệu).</p>
+        </div>
+        <div class="faq-item">
+          <strong>3. Chỗ đậu xe ô tô và xe máy như thế nào?</strong>
+          <p>Khu vực đường N1 (D2D Biên Hòa) có mặt tiền đường rộng, đậu xe ô tô và xe máy miễn phí, thuận tiện ngay trước sảnh.</p>
+        </div>
+        <div class="faq-item">
+          <strong>4. Công ty có xuất hóa đơn đỏ VAT đầy đủ không?</strong>
+          <p>Có. Quý khách chỉ cần tick chọn mục xuất hóa đơn VAT trên form, kế toán sẽ phát hành hóa đơn điện tử hợp lệ ngay sau sự kiện.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div class="floating-contact">
-    <a id="zaloFloat" href="#" target="_blank" class="float-btn zalo-btn" title="Chat Zalo tư vấn">Zalo</a>
-    <a id="callFloat" href="#" class="float-btn call-btn" title="Gọi Hotline">📞</a>
+  <div class="mobile-sticky-bar no-print">
+    <div>
+      <span class="sticky-label" id="stickyLabel">Cần thanh toán giữ lịch:</span>
+      <strong id="stickyDepositPrice" class="sticky-price">900.000đ</strong>
+    </div>
+    <button type="button" class="btn-sticky" onclick="document.getElementById('bookingForm').requestSubmit()">Giữ Lịch Ngay</button>
+  </div>
+
+  <div class="floating-contact no-print">
+    <div id="contactMenuPopup" class="contact-popup" style="display:none;"></div>
+    <button type="button" class="float-btn zalo-btn" onclick="toggleContactPopup('zalo')" title="Nhắn Zalo tư vấn">Zalo</button>
+    <button type="button" class="float-btn call-btn" onclick="toggleContactPopup('call')" title="Gọi Hotline điều phối">📞</button>
+  </div>
+
+  <div id="lookupModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>🔍 Tra Cứu Đơn & Mã QR Thanh Toán</h3>
+        <button type="button" onclick="closeLookupModal()" class="close-btn">✕</button>
+      </div>
+      <p class="sub-text" style="margin-bottom:12px;">Nhập số điện thoại hoặc mã đơn (VD: TN123456) để xem trạng thái hoặc lấy mã QR thanh toán/tất toán:</p>
+      <div class="form-row" style="grid-template-columns: 2fr 1fr;">
+        <input type="text" id="lookupQuery" placeholder="Nhập SĐT hoặc Mã đơn..." />
+        <button type="button" onclick="searchBooking()" class="btn-submit" style="padding:10px;">Tìm Đơn</button>
+      </div>
+      <div id="lookupResult" style="margin-top:16px;"></div>
+    </div>
   </div>
 
   <script src="config.js"></script>

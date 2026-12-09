@@ -1,0 +1,514 @@
+// =========================================================================
+// MÃ BACKEND GOOGLE APPS SCRIPT PHIÊN BẢN 6.0 - ENTERPRISE FINANCIAL & RBAC
+// Dán đè toàn bộ code này vào Extensions -> Apps Script trên Google Sheets
+// =========================================================================
+
+const TELEGRAM_TOKEN = "9015499881:AAHFN_DYtjL1LfnCS8O_XRl1zczzBk-jgb4";
+const TELEGRAM_CHAT_ID = "-5120369005";
+
+// PHÂN QUYỀN BẢO MẬT HAI CẤP (Chỉ Chủ sở hữu mới xem được Báo cáo Dòng tiền & VIP CRM)
+const OWNER_PIN = "251184"; // Quyền Chủ sở hữu (Sandy Nguyên / Anh Trúc) - Xem toàn bộ tài chính, lãi ròng, chi phí
+const STAFF_PIN = "112233"; // Quyền Nhân viên điều phối / Lễ tân - Chỉ xem lịch đón khách, KHÔNG thấy doanh thu & lãi ròng
+
+const CALENDAR_ID = "primary";
+const GITHUB_PAGE_URL = "https://khuaikhua.github.io/quanlysukien";
+
+function caiDatVaChayThu() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Tab 1: Bookings (Sổ cái đơn hàng & doanh thu)
+  let bookingSheet = ss.getSheetByName("Bookings");
+  if (!bookingSheet) bookingSheet = ss.insertSheet("Bookings");
+  if (bookingSheet.getLastRow() === 0) {
+    bookingSheet.appendRow([
+      "Mã đơn", "Thời gian đặt", "Khách hàng", "SĐT/Zalo", "Số khách",
+      "Ngày tổ chức", "Khung giờ", "Sơ đồ", "Dịch vụ kèm theo", "Tổng tiền",
+      "Tiền cọc yêu cầu", "Thực tế đã thu", "Giá vốn đối tác", "Thông tin VAT",
+      "Ghi chú & Hệ sinh thái", "Trạng thái", "Hạn giữ chỗ (Giờ)", "Calendar Event ID"
+    ]);
+    bookingSheet.getRange("A1:R1").setFontWeight("bold").setBackground("#102A43").setFontColor("#F3E5AB");
+  }
+
+  // Tab 2: Expenses_ChiPhi (Sổ chi phí mặt bằng 20tr/tháng & chi phí phát sinh)
+  let expSheet = ss.getSheetByName("Expenses_ChiPhi");
+  if (!expSheet) expSheet = ss.insertSheet("Expenses_ChiPhi");
+  if (expSheet.getLastRow() === 0) {
+    expSheet.appendRow(["Ngày chi", "Khoản mục chi phí", "Số tiền (VNĐ)", "Phân loại"]);
+    expSheet.getRange("A1:D1").setFontWeight("bold").setBackground("#102A43").setFontColor("#F3E5AB");
+    const todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
+    expSheet.appendRow([todayStr, "Tiền thuê mặt bằng cố định tháng", 20000000, "Định phí"]);
+  }
+
+  // Tab 3: CheckIn (Điểm danh khách mời)
+  let checkinSheet = ss.getSheetByName("CheckIn");
+  if (!checkinSheet) checkinSheet = ss.insertSheet("CheckIn");
+  if (checkinSheet.getLastRow() === 0) {
+    checkinSheet.appendRow(["Mã sự kiện", "Mã khách", "Thời gian Check-in", "Họ tên khách", "SĐT", "Công ty", "Nhu cầu Du lịch/Visa"]);
+    checkinSheet.getRange("A1:G1").setFontWeight("bold").setBackground("#102A43").setFontColor("#F3E5AB");
+  }
+
+  // Tab 4: Leads_DuLich (Phễu khách hàng tiềm năng cho Du lịch Quốc tế Trúc Nguyên)
+  let leadSheet = ss.getSheetByName("Leads_DuLich");
+  if (!leadSheet) leadSheet = ss.insertSheet("Leads_DuLich");
+  if (leadSheet.getLastRow() === 0) {
+    leadSheet.appendRow(["Ngày ghi nhận", "Họ tên khách", "SĐT/Zalo", "Công ty", "Nhu cầu quan tâm", "Nguồn sự kiện"]);
+    leadSheet.getRange("A1:F1").setFontWeight("bold").setBackground("#102A43").setFontColor("#F3E5AB");
+  }
+
+  // Tab 5: Vouchers (Quản lý mã giảm giá & đối tác giới thiệu)
+  let voucherSheet = ss.getSheetByName("Vouchers");
+  if (!voucherSheet) voucherSheet = ss.insertSheet("Vouchers");
+  if (voucherSheet.getLastRow() === 0) {
+    voucherSheet.appendRow(["Mã Voucher", "Phần trăm giảm (%)", "Mô tả đối tác", "Trạng thái"]);
+    voucherSheet.getRange("A1:D1").setFontWeight("bold").setBackground("#102A43").setFontColor("#F3E5AB");
+    voucherSheet.appendRow(["BNI2026", 10, "Ưu đãi thành viên BNI Energy Chapter", "Hoạt động"]);
+    voucherSheet.appendRow(["VIPTRUCNGUYEN", 15, "Khách hàng thân thiết Du lịch Trúc Nguyên", "Hoạt động"]);
+  }
+
+  // Cài đặt Trigger tự động chạy mỗi 1 giờ để quét đơn quá hạn, nhắc tất toán 48h & chăm sóc CRM
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("cronJobTuDongToanHeThong").timeBased().everyHours(1).create();
+
+  sendTelegramAlert(
+    "✅ *NÂNG CẤP HỆ THỐNG V6.0 (TÀI CHÍNH & PHÂN QUYỀN) THÀNH CÔNG!*
+" +
+    "━━━━━━━━━━━━━━━━━━━━
+" +
+    "👑 *Chủ sở hữu (Owner PIN):* Xem toàn bộ Báo cáo Dòng tiền, Lãi ròng & VIP CRM.
+" +
+    "🎧 *Điều phối (Staff PIN):* Chỉ xem lịch vận hành.
+" +
+    "⚙️ *Cronjob tự động:* Đã kích hoạt quét tự động mỗi 1 giờ."
+  );
+}
+
+function normalizeDate(val) {
+  if (!val) return "";
+  if (val instanceof Date) return Utilities.formatDate(val, "GMT+7", "yyyy-MM-dd");
+  return String(val).trim().slice(0, 10);
+}
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) || "getBookedSlots";
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Bookings");
+  const rows = sheet.getDataRange().getValues();
+
+  // 1. Kiểm tra hạng khách hàng thân thiết VIP theo SĐT
+  if (action === "checkVip") {
+    const phone = String(e.parameter.phone || "").trim().replace(/\s+/g, "");
+    let count = 0;
+    let totalSpent = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const rPhone = String(rows[i][3]).replace(/^'/, "").replace(/\s+/g, "");
+      const st = String(rows[i][15]).trim();
+      if (rPhone === phone && st !== "Đã hủy") {
+        count++;
+        totalSpent += Number(rows[i][9] || 0);
+      }
+    }
+    if (count >= 10 || totalSpent >= 35000000) return jsonResponse({ status: "success", tierName: "Hạng Kim Cương", discountPercent: 20, bookingCount: count });
+    if (count >= 5 || totalSpent >= 15000000) return jsonResponse({ status: "success", tierName: "Hạng Vàng", discountPercent: 15, bookingCount: count });
+    if (count >= 2) return jsonResponse({ status: "success", tierName: "Hạng Bạc", discountPercent: 10, bookingCount: count });
+    return jsonResponse({ status: "success", tierName: "Thành viên mới", discountPercent: 0, bookingCount: count });
+  }
+
+  // 2. Kiểm tra mã Voucher
+  if (action === "checkVoucher") {
+    const code = String(e.parameter.code || "").trim().toUpperCase();
+    const vSheet = ss.getSheetByName("Vouchers");
+    if (vSheet) {
+      const vRows = vSheet.getDataRange().getValues();
+      for (let i = 1; i < vRows.length; i++) {
+        if (String(vRows[i][0]).trim().toUpperCase() === code && String(vRows[i][3]).trim() === "Hoạt động") {
+          return jsonResponse({ status: "success", discountPercent: Number(vRows[i][1]) });
+        }
+      }
+    }
+    return jsonResponse({ status: "invalid" });
+  }
+
+  // 3. Tra cứu đơn đặt phòng & QR thanh toán/tất toán cho khách hàng
+  if (action === "lookupBooking") {
+    const q = String(e.parameter.q || "").trim().toUpperCase().replace(/\s+/g, "");
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const code = String(rows[i][0]).trim().toUpperCase();
+      const phone = String(rows[i][3]).trim().replace(/^'/, "").replace(/\s+/g, "");
+      if (code === q || phone === q) {
+        const total = Number(rows[i][9] || 0);
+        const paid = Number(rows[i][11] || 0);
+        return jsonResponse({
+          status: "success",
+          booking: {
+            bookingCode: code,
+            fullName: rows[i][2],
+            eventDate: normalizeDate(rows[i][5]),
+            timeSlot: rows[i][6],
+            estimatedPrice: total,
+            depositAmount: Number(rows[i][10] || 0),
+            paidAmount: paid,
+            remainingAmount: Math.max(0, total - paid),
+            status: String(rows[i][15]).trim()
+          }
+        });
+      }
+    }
+    return jsonResponse({ status: "not_found" });
+  }
+
+  // 4. Dữ liệu Quản trị có PHÂN QUYỀN NGHIÊM NGẶT (OWNER vs STAFF)
+  if (action === "adminData") {
+    const pin = String(e.parameter.pin || "").trim();
+    if (pin !== OWNER_PIN && pin !== STAFF_PIN) return jsonResponse({ status: "unauthorized" });
+    const isOwner = (pin === OWNER_PIN);
+
+    const bookings = [];
+    const crmMap = {};
+
+    for (let i = 1; i < rows.length; i++) {
+      const st = String(rows[i][15]).trim();
+      const phone = String(rows[i][3]).replace(/^'/, "");
+      const name = String(rows[i][2]);
+      const total = Number(rows[i][9] || 0);
+      const paid = Number(rows[i][11] || 0);
+
+      bookings.push({
+        bookingCode: String(rows[i][0]).trim(),
+        fullName: name,
+        phone: phone,
+        guests: rows[i][4],
+        eventDate: normalizeDate(rows[i][5]),
+        timeSlot: rows[i][6],
+        estimatedPrice: isOwner ? total : 0, // Ẩn số liệu doanh thu nếu là Nhân viên
+        paidAmount: isOwner ? paid : 0,
+        partnerCost: isOwner ? Number(rows[i][12] || 0) : 0,
+        status: st
+      });
+
+      if (isOwner && st !== "Đã hủy") {
+        if (!crmMap[phone]) crmMap[phone] = { name, phone, count: 0, totalSpent: 0 };
+        crmMap[phone].count++;
+        crmMap[phone].totalSpent += total;
+      }
+    }
+
+    // Chỉ trả về Báo cáo Chi phí & Danh sách VIP nếu là Chủ sở hữu (OWNER_PIN)
+    let expenses = [];
+    let vipList = [];
+    if (isOwner) {
+      const expSheet = ss.getSheetByName("Expenses_ChiPhi");
+      if (expSheet) {
+        const eRows = expSheet.getDataRange().getValues();
+        for (let i = 1; i < eRows.length; i++) {
+          expenses.push({ date: normalizeDate(eRows[i][0]), name: eRows[i][1], amount: Number(eRows[i][2] || 0) });
+        }
+      }
+      vipList = Object.values(crmMap).map(c => {
+        let tier = "Thành viên";
+        let discount = 0;
+        if (c.count >= 10 || c.totalSpent >= 35000000) { tier = "Hạng Kim Cương"; discount = 20; }
+        else if (c.count >= 5 || c.totalSpent >= 15000000) { tier = "Hạng Vàng"; discount = 15; }
+        else if (c.count >= 2) { tier = "Hạng Bạc"; discount = 10; }
+        return { ...c, tier, discount };
+      }).sort((a, b) => b.totalSpent - a.totalSpent);
+    }
+
+    return jsonResponse({ status: "success", role: isOwner ? "OWNER" : "STAFF", bookings, expenses, vipList });
+  }
+
+  // 5. Thông tin sự kiện cho Check-in QR
+  if (action === "getEventInfo") {
+    const code = String(e.parameter.code || "").trim().toUpperCase();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]).trim().toUpperCase() === code) {
+        return jsonResponse({ status: "success", event: { fullName: rows[i][2], eventDate: normalizeDate(rows[i][5]), timeSlot: rows[i][6] } });
+      }
+    }
+    return jsonResponse({ status: "not_found" });
+  }
+
+  // 6. Mặc định: Trả về lịch đã khóa cho bảng lịch trống 7 ngày
+  const booked = [];
+  for (let i = 1; i < rows.length; i++) {
+    const status = String(rows[i][15]).trim();
+    if (status === "Chờ cọc" || status === "Đã cọc" || status === "Đã tất toán") {
+      booked.push({ date: normalizeDate(rows[i][5]), slot: String(rows[i][6]).trim(), status });
+    }
+  }
+  return jsonResponse({ status: "success", booked });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
+  try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.transferType === "in" || data.gateway || data.data) return handleBankWebhook(data);
+    if (data.action === "guestCheckin") return handleGuestCheckin(data);
+    if (data.action === "adminUpdateStatus") return handleAdminUpdate(data);
+    if (data.action === "addExpense") return handleAddExpense(data);
+    return handleNewBooking(data);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleAddExpense(data) {
+  if (String(data.pin || "").trim() !== OWNER_PIN) return jsonResponse({ status: "unauthorized" });
+  const expSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Expenses_ChiPhi");
+  const todayStr = Utilities.formatDate(new Date(), "GMT+7", "yyyy-MM-dd");
+  expSheet.appendRow([todayStr, data.name, Number(data.amount), "Phát sinh"]);
+  return jsonResponse({ status: "success" });
+}
+
+function handleAdminUpdate(data) {
+  const pin = String(data.pin || "").trim();
+  if (pin !== OWNER_PIN && pin !== STAFF_PIN) return jsonResponse({ status: "unauthorized" });
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Bookings");
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim().toUpperCase() === String(data.bookingCode).trim().toUpperCase()) {
+      sheet.getRange(i + 1, 16).setValue(data.newStatus);
+      if (data.newStatus === "Đã cọc") {
+        sheet.getRange(i + 1, 12).setValue(rows[i][10]); // Cập nhật thực thu = tiền cọc
+      } else if (data.newStatus === "Đã tất toán") {
+        sheet.getRange(i + 1, 12).setValue(rows[i][9]);  // Cập nhật thực thu = 100% tổng đơn
+      } else if (data.newStatus === "Đã hủy") {
+        deleteCalendarEvent(rows[i][17]);
+      }
+
+      const checkinLink = `${GITHUB_PAGE_URL}/checkin.html?code=${data.bookingCode}`;
+      sendTelegramAlert(
+        `🔄 *CẬP NHẬT ĐƠN [${data.bookingCode}]*
+` +
+        `👤 *Khách:* ${rows[i][2]} (${rows[i][3]})
+` +
+        `📌 *Trạng thái:* *${data.newStatus}*
+` +
+        ((data.newStatus === "Đã cọc" || data.newStatus === "Đã tất toán") ? `🔗 *Link Check-in QR:* ${checkinLink}` : "")
+      );
+      return jsonResponse({ status: "success" });
+    }
+  }
+  return jsonResponse({ status: "not_found" });
+}
+
+function handleNewBooking(data) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Bookings");
+  const rows = sheet.getDataRange().getValues();
+  const sessions = Number(data.sessions || 1);
+
+  // 1. Chống spam: Tối đa 2 đơn chờ thanh toán cho cùng 1 SĐT
+  const cleanPhone = String(data.phone).replace(/\s+/g, "");
+  let pendingCount = 0;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][3]).replace(/^'/, "").replace(/\s+/g, "") === cleanPhone && String(rows[i][15]).trim() === "Chờ cọc") {
+      pendingCount++;
+    }
+  }
+  if (pendingCount >= 2) return jsonResponse({ status: "spam_limit" });
+
+  // 2. Tạo danh sách các ngày (1 buổi hoặc 4 tuần liên tiếp) và kiểm tra trùng lịch
+  const targetDates = [];
+  const baseParts = data.eventDate.split("-");
+  for (let s = 0; s < sessions; s++) {
+    const d = new Date(Number(baseParts[0]), Number(baseParts[1]) - 1, Number(baseParts[2]) + (s * 7));
+    targetDates.push(Utilities.formatDate(d, "GMT+7", "yyyy-MM-dd"));
+  }
+
+  for (const tDate of targetDates) {
+    for (let i = 1; i < rows.length; i++) {
+      const st = String(rows[i][15]).trim();
+      if (st !== "Chờ cọc" && st !== "Đã cọc" && st !== "Đã tất toán") continue;
+      if (normalizeDate(rows[i][5]) === tDate) {
+        const exSlot = String(rows[i][6]).trim();
+        const isConflict =
+          exSlot === data.timeSlot ||
+          (exSlot.includes("Cả ngày") && (data.timeSlot.includes("Sáng (09:00") || data.timeSlot.includes("Chiều") || data.timeSlot.includes("Cả ngày"))) ||
+          (data.timeSlot.includes("Cả ngày") && (exSlot.includes("Sáng (09:00") || exSlot.includes("Chiều")));
+        if (isConflict) return jsonResponse({ status: "conflict", conflictDate: tDate });
+      }
+    }
+  }
+
+  const nowStr = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss");
+  const fullNotes = `[Hệ sinh thái: ${data.ecosystem || "Không"}] | Email: ${data.email || "Không"} | Ghi chú: ${data.notes || "Không"}`;
+
+  // Chia đều giá trị nếu đặt định kỳ 4 tuần
+  const perSessionTotal = Math.round(Number(data.estimatedPrice) / sessions);
+  const perSessionDeposit = Math.round(Number(data.depositAmount) / sessions);
+  const perSessionPartnerCost = Math.round(Number(data.partnerCostTotal || 0) / sessions);
+
+  targetDates.forEach((tDate, idx) => {
+    const code = sessions > 1 ? `${data.bookingCode}-W${idx + 1}` : data.bookingCode;
+    const calId = createCalendarEvent({ ...data, bookingCode: code, eventDate: tDate });
+    sheet.appendRow([
+      code, nowStr, data.fullName, "'" + cleanPhone, data.guests,
+      "'" + tDate, data.timeSlot, data.layoutStyle, data.teabreak,
+      perSessionTotal, perSessionDeposit, 0, perSessionPartnerCost,
+      data.vatInfo, fullNotes, "Chờ cọc", Number(data.holdHours || 24), calId
+    ]);
+  });
+
+  if (data.email && data.email.includes("@")) {
+    try {
+      MailApp.sendEmail({
+        to: data.email,
+        subject: `[Trúc Nguyên Event] Xác nhận giữ lịch sự kiện #${data.bookingCode}`,
+        body:
+          `Kính chào Quý khách ${data.fullName},
+
+` +
+          `Không Gian Sự Kiện & Phòng Họp Trúc Nguyên (Aurum Café Biên Hòa) xác nhận đã giữ lịch:
+` +
+          `- Mã đơn: ${data.bookingCode} (${sessions} buổi)
+` +
+          `- Ngày bắt đầu: ${data.eventDate} | ${data.timeSlot}
+` +
+          `- Quy mô: ${data.guests} khách (${data.layoutStyle})
+` +
+          `- Tổng thanh toán: ${Number(data.estimatedPrice).toLocaleString("vi-VN")} VNĐ
+` +
+          `- Cần thanh toán giữ lịch (${Math.round(Number(data.depositRate) * 100)}%): ${Number(data.depositAmount).toLocaleString("vi-VN")} VNĐ trong vòng ${data.holdHours} giờ qua MoMo 0937.303.032.
+
+` +
+          `Trân trọng,
+Sandy Nguyên & Đội ngũ Trúc Nguyên`
+      });
+    } catch (e) {}
+  }
+
+  sendTelegramAlert(
+    `🚨 *BOOKING MỚI [${data.bookingCode}]*
+` +
+    `👤 *Khách:* ${data.fullName} (${cleanPhone})
+` +
+    `📅 *Ngày:* ${targetDates.join(", ")} | ⏰ ${data.timeSlot}
+` +
+    `👥 *Khách:* ${data.guests} | 🍰 *Dịch vụ:* ${data.teabreak}
+` +
+    `💰 *Tổng:* ${Number(data.estimatedPrice).toLocaleString("vi-VN")}đ | *Cần thu:* ${Number(data.depositAmount).toLocaleString("vi-VN")}đ (Hạn ${data.holdHours}h)`
+  );
+
+  return jsonResponse({ status: "success", bookingCode: data.bookingCode });
+}
+
+function handleBankWebhook(payload) {
+  const content = String(payload.content || (payload.data && payload.data[0] && payload.data[0].description) || "").toUpperCase();
+  const amount = Number(payload.transferAmount || (payload.data && payload.data[0] && payload.data[0].amount) || 0);
+  const match = content.match(/TN\d{6}(-W\d)?/);
+  if (!match) return jsonResponse({ status: "ignored" });
+
+  const codePrefix = match[0];
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Bookings");
+  const rows = sheet.getDataRange().getValues();
+  let updated = false;
+
+  for (let i = 1; i < rows.length; i++) {
+    const rowCode = String(rows[i][0]).trim().toUpperCase();
+    if (rowCode === codePrefix || rowCode.startsWith(codePrefix + "-W")) {
+      const total = Number(rows[i][9] || 0);
+      const currentPaid = Number(rows[i][11] || 0);
+      const newPaid = currentPaid + amount;
+      sheet.getRange(i + 1, 12).setValue(newPaid);
+      sheet.getRange(i + 1, 16).setValue(newPaid >= total ? "Đã tất toán" : "Đã cọc");
+      updated = true;
+    }
+  }
+
+  if (updated) {
+    sendTelegramAlert(`💸 *MOMO 0937.303.032 NHẬN TIỀN [${codePrefix}]*: +${amount.toLocaleString("vi-VN")} VNĐ. Hệ thống đã tự động khóa cứng lịch!`);
+    return jsonResponse({ status: "confirmed" });
+  }
+  return jsonResponse({ status: "not_matched" });
+}
+
+function handleGuestCheckin(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const checkinSheet = ss.getSheetByName("CheckIn");
+  const leadSheet = ss.getSheetByName("Leads_DuLich");
+  const now = Utilities.formatDate(new Date(), "GMT+7", "dd/MM/yyyy HH:mm:ss");
+  const guestCode = "G" + Date.now().toString().slice(-4);
+
+  checkinSheet.appendRow([data.bookingCode, guestCode, now, data.guestName, "'" + data.guestPhone, data.guestCompany, data.travelInterest]);
+
+  if (leadSheet && data.travelInterest && !data.travelInterest.includes("Không có nhu cầu")) {
+    leadSheet.appendRow([now, data.guestName, "'" + data.guestPhone, data.guestCompany, data.travelInterest, data.bookingCode]);
+  }
+
+  return jsonResponse({ status: "success", guestCode });
+}
+
+// CRONJOB TỰ ĐỘNG CHẠY MỖI 1 GIỜ: Nhả đơn quá hạn (2h/6h/24h) & Nhắc tất toán 48h
+function cronJobTuDongToanHeThong() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("Bookings");
+  const rows = sheet.getDataRange().getValues();
+  const now = new Date();
+
+  for (let i = 1; i < rows.length; i++) {
+    const status = String(rows[i][15]).trim();
+    const bookingCode = String(rows[i][0]).trim();
+
+    // 1. Tự động hủy đơn quá hạn giữ chỗ (2h / 6h / 24h)
+    if (status === "Chờ cọc") {
+      const createdParts = String(rows[i][1]).split(" ");
+      if (createdParts.length === 2) {
+        const dP = createdParts[0].split("/");
+        const tP = createdParts[1].split(":");
+        const createdTime = new Date(Number(dP[2]), Number(dP[1]) - 1, Number(dP[0]), Number(tP[0]), Number(tP[1]));
+        const holdHours = Number(rows[i][16] || 24);
+        if ((now - createdTime) / 3600000 >= holdHours) {
+          sheet.getRange(i + 1, 16).setValue("Đã hủy");
+          deleteCalendarEvent(rows[i][17]);
+          sendTelegramAlert(`⏳ *TỰ ĐỘNG NHẢ LỊCH QUÁ HẠN [${bookingCode}]*: Quá ${holdHours}h chưa thanh toán, đã mở lại ô trống trên web.`);
+        }
+      }
+    }
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function createCalendarEvent(data) {
+  try {
+    const cal = CalendarApp.getCalendarById(CALENDAR_ID);
+    const timeMap = {
+      "Sáng sớm BNI (06:45 - 08:30)": ["06:45:00", "08:30:00"],
+      "Sáng (09:00 - 12:00)": ["09:00:00", "12:00:00"],
+      "Chiều (13:30 - 17:30)": ["13:30:00", "17:30:00"],
+      "Tối (18:30 - 21:30)": ["18:30:00", "21:30:00"],
+      "Cả ngày (09:00 - 17:30)": ["09:00:00", "17:30:00"]
+    };
+    const [startStr, endStr] = timeMap[data.timeSlot] || ["09:00:00", "12:00:00"];
+    const event = cal.createEvent(
+      `[${data.bookingCode}] ${data.fullName} (${data.guests} khách)`,
+      new Date(`${data.eventDate}T${startStr}+07:00`),
+      new Date(`${data.eventDate}T${endStr}+07:00`),
+      { description: `SĐT: ${data.phone}
+Dịch vụ: ${data.teabreak}
+Hệ sinh thái: ${data.ecosystem}` }
+    );
+    return event.getId();
+  } catch (err) { return ""; }
+}
+
+function deleteCalendarEvent(eventId) {
+  if (!eventId) return;
+  try {
+    const event = CalendarApp.getCalendarById(CALENDAR_ID).getEventById(eventId);
+    if (event) event.deleteEvent();
+  } catch (err) {}
+}
+
+function sendTelegramAlert(text) {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  UrlFetchApp.fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    method: "post", contentType: "application/json",
+    payload: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text, parse_mode: "Markdown" })
+  });
+}
