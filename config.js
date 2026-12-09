@@ -5,8 +5,8 @@ const APP_CONFIG = {
 
   // 2. Thông tin địa điểm tổ chức (Aurum Café Biên Hòa):
   VENUE_NAME: "Không Gian Sự Kiện & Phòng Họp Trúc Nguyên",
-  VENUE_ADDRESS: "Đường N1, Phường Thống Nhất (Trấn Biên), Biên Hòa, Đồng Nai",
-  VENUE_MAP_LINK: "https://maps.app.goo.gl/Fzf4wkFKxb8yZ3iH9?g_st=ic",
+  VENUE_ADDRESS: "Đường 59 N1, Phường Trấn Biên, Đồng Nai 76108",
+  VENUE_MAP_LINK: "https://maps.app.goo.gl/3vkqbkS3KTmxMe2k8",
   VENUE_MAP_EMBED: "https://maps.google.com/maps?q=AURUM%20CAF%C3%89%20BI%C3%8AN%20HO%C3%80,%20N1,%20%C4%90%E1%BB%93ng%20Nai&t=&z=16&ie=UTF8&iwloc=&output=embed",
 
   // 3. Thư mục ảnh phòng họp tự động chạy Slider (Bỏ ảnh vào thư mục /images trên GitHub):
