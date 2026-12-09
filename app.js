@@ -696,3 +696,88 @@ window.searchBooking = async function() {
     }
   } catch (err) {}
 })();
+// TỔNG HỢP CẬP NHẬT GIAO DIỆN & THƯ VIỆN ẢNH TỰ ĐỘNG - TRÚC NGUYÊN
+(function finalizeTrucNguyenFrontend() {
+  const exactAddress = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.VENUE_ADDRESS)
+    ? APP_CONFIG.VENUE_ADDRESS
+    : "59 N1, Phường Trấn Biên, Đồng Nai 76108";
+
+  // 1. Chuẩn hóa địa chỉ, thiết bị máy chiếu & thông điệp tiện ích kế bên
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+  while ((node = walker.nextNode())) {
+    const val = node.nodeValue;
+    if (!val) continue;
+    const updated = val
+      .replace(/Khu D2D,\s*Đường N1,\s*Biên Hòa/gi, exactAddress)
+      .replace(/Đường N1,\s*Phường Thống Nhất[^,\n]*,?\s*Biên Hòa[^,\n]*/gi, exactAddress)
+      .replace(/Màn hình lớn/gi, "Máy chiếu")
+      .replace(/Quán ăn kế bên tiện ích/gi, "Tiện ích ẩm thực sang trọng kế bên")
+      .replace(/xung quanh có quán ăn kế bên tiện ích/gi, "liền kề hệ thống quán ăn & tiện ích thuận tiện, nâng tầm trải nghiệm đón tiếp khách mời");
+    if (updated !== val) {
+      node.nodeValue = updated;
+    }
+  }
+
+  // 2. Bổ sung huy hiệu tiện ích nếu khu vực thẻ đang hiển thị
+  const badgeContainer = document.querySelector(".hero-badges") || document.querySelector(".badges") || document.querySelector(".hero-tags");
+  const amenities = [
+    "Máy chiếu & 4 Micro không dây",
+    "Máy lạnh",
+    "Wi-Fi",
+    "Toilet",
+    "Đậu xe miễn phí",
+    "Tiện ích ẩm thực sang trọng kế bên"
+  ];
+  if (badgeContainer) {
+    amenities.forEach((itemText) => {
+      if (!badgeContainer.textContent.includes(itemText)) {
+        const chip = document.createElement("span");
+        chip.className = "badge amenity-chip";
+        chip.textContent = itemText;
+        badgeContainer.appendChild(chip);
+      }
+    });
+  }
+
+  // 3. Kéo ảnh từ thư mục Google Drive qua Apps Script & chỉ giữ ảnh ngang đẹp nhất
+  async function loadDrivePhotos() {
+    if (typeof APP_CONFIG === "undefined" || !APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
+    try {
+      const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getGallery&_t=${Date.now()}`);
+      const data = await res.json();
+      if (data.status !== "success" || !Array.isArray(data.images) || data.images.length === 0) return;
+
+      const checked = await Promise.all(data.images.map((item) => new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img.naturalWidth >= img.naturalHeight && img.naturalWidth >= 500 ? item : null);
+        img.onerror = () => resolve(null);
+        img.src = item.src;
+      })));
+
+      const validImages = checked.filter(Boolean);
+      if (!validImages.length) return;
+
+      APP_CONFIG.GALLERY_IMAGES = validImages;
+      const track = document.getElementById("sliderTrack") || document.querySelector(".slider-track");
+      const dots = document.getElementById("sliderDots") || document.querySelector(".slider-dots");
+
+      if (track) {
+        track.innerHTML = validImages.map((item, idx) => `
+          <div class="slide" style="min-width:100%; position:relative;">
+            <img src="${item.src}" alt="${item.caption || 'Không gian Trúc Nguyên'}" style="width:100%; height:360px; object-fit:cover; display:block;" />
+            <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(16,42,67,0.85)); color:#fff; padding:12px 16px; font-size:0.88rem;">
+              ${idx + 1}/${validImages.length} — ${item.caption || 'Không gian sự kiện & hội nghị Trúc Nguyên'}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      if (dots) {
+        dots.innerHTML = validImages.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join("");
+      }
+    } catch (e) {}
+  }
+
+  loadDrivePhotos();
+})();
