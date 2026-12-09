@@ -657,3 +657,42 @@ window.searchBooking = async function() {
     resBox.innerHTML = "<p style='color:#B91C1C; font-size:0.88rem;'>Lỗi kết nối máy chủ tra cứu.</p>";
   }
 };
+// TỰ ĐỘNG KÉO ẢNH TỪ THƯ MỤC GOOGLE DRIVE & LỌC ẢNH NGANG ĐẸP NHẤT
+(async function syncDriveGalleryToTrucNguyen() {
+  if (!APP_CONFIG.SCRIPT_URL || APP_CONFIG.SCRIPT_URL.includes("...")) return;
+  try {
+    const res = await fetch(`${APP_CONFIG.SCRIPT_URL}?action=getGallery&_t=${Date.now()}`);
+    const data = await res.json();
+    if (data.status !== "success" || !Array.isArray(data.images) || data.images.length === 0) return;
+
+    // Lọc giữ lại ảnh ngang (rộng >= cao) & độ nét ổn định để lên khung đẹp nhất
+    const checked = await Promise.all(data.images.map(item => new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => resolve(img.naturalWidth >= img.naturalHeight && img.naturalWidth >= 500 ? item : null);
+      img.onerror = () => resolve(null);
+      img.src = item.src;
+    })));
+
+    const goodImages = checked.filter(Boolean);
+    if (goodImages.length === 0) return;
+
+    APP_CONFIG.GALLERY_IMAGES = goodImages;
+
+    // Cập nhật lại slider ảnh trên giao diện
+    const track = document.getElementById("sliderTrack") || document.querySelector(".slider-track");
+    const dotsWrap = document.getElementById("sliderDots") || document.querySelector(".slider-dots");
+    if (track) {
+      track.innerHTML = goodImages.map((item, idx) => `
+        <div class="slide" style="min-width:100%; position:relative;">
+          <img src="${item.src}" alt="${item.caption || 'Không gian Trúc Nguyên'}" style="width:100%; height:360px; object-fit:cover; display:block;" />
+          <div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(16,42,67,0.85)); color:#fff; padding:12px 16px; font-size:0.88rem;">
+            ${idx + 1}/${goodImages.length} — ${item.caption || 'Không gian sự kiện & hội nghị Trúc Nguyên'}
+          </div>
+        </div>
+      `).join("");
+    }
+    if (dotsWrap) {
+      dotsWrap.innerHTML = goodImages.map((_, i) => `<span class="dot${i === 0 ? ' active' : ''}" data-index="${i}"></span>`).join("");
+    }
+  } catch (err) {}
+})();
